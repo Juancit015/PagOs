@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { ApiError } from '../../shared/api/client'
 import { Alert } from '../../shared/ui/Alert'
+import { PasswordInput } from '../../shared/ui/PasswordInput'
 import {
   errorClass,
   inputClass,
@@ -16,11 +17,7 @@ import { AuthShell } from './AuthShell'
 import { useAuth } from './useAuth'
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Ingresa tu email.')
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Ingresa un email válido.'),
+  username: z.string().trim().min(1, 'Ingresa tu usuario.'),
   password: z.string().min(1, 'Ingresa tu contraseña.'),
 })
 
@@ -29,6 +26,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 interface LoginLocationState {
   registered?: boolean
   from?: string
+  username?: string
 }
 
 export default function LoginPage() {
@@ -44,13 +42,13 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { username: state?.username ?? '', password: '' },
   })
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)
     try {
-      await login({ email: values.email, password: values.password })
+      await login({ username: values.username.toLowerCase(), password: values.password })
       const destination =
         state?.from && state.from !== '/login' && state.from !== '/register'
           ? state.from
@@ -68,7 +66,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Inicia sesión"
-      subtitle="Entra para registrar tus ingresos y ver tus números."
+      subtitle="Ingresa con tu usuario para continuar."
       footer={
         <>
           ¿Aún no tienes cuenta?{' '}
@@ -90,29 +88,34 @@ export default function LoginPage() {
         {serverError && <Alert tone="error">{serverError}</Alert>}
 
         <div>
-          <label htmlFor="login-email" className={labelClass}>
-            Email
+          <label htmlFor="login-username" className={labelClass}>
+            Usuario
           </label>
           <input
-            id="login-email"
-            type="email"
-            autoComplete="email"
+            id="login-username"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Tu usuario"
+            autoFocus
             className={`${inputClass} mt-1`}
-            aria-invalid={errors.email ? 'true' : 'false'}
-            {...register('email')}
+            aria-invalid={errors.username ? 'true' : 'false'}
+            {...register('username')}
           />
-          {errors.email && <p className={errorClass}>{errors.email.message}</p>}
+          {errors.username && <p className={errorClass}>{errors.username.message}</p>}
         </div>
 
         <div>
           <label htmlFor="login-password" className={labelClass}>
             Contraseña
           </label>
-          <input
+          <PasswordInput
             id="login-password"
-            type="password"
             autoComplete="current-password"
-            className={`${inputClass} mt-1`}
+            placeholder="Tu contraseña"
+            className="mt-1"
             aria-invalid={errors.password ? 'true' : 'false'}
             {...register('password')}
           />

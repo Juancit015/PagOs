@@ -10,7 +10,7 @@ PagOs ayuda a trabajadores independientes y pequeños emprendedores que cobran d
 
 - Trabajadores independientes que cobran por día o por trabajo (albañiles, gasfiteros, electricistas, taxistas, mototaxistas, estilistas, cocineros, repartidores, etc.).
 - Pequeños emprendedores y comerciantes con ingresos variables.
-- Contexto inicial: Perú (moneda `PEN`, zona horaria `America/Lima`), con posibilidad de elegir otra moneda y zona horaria.
+- Contexto inicial: Perú (zona horaria `America/Lima`), con posibilidad de elegir otra zona horaria. La moneda por defecto es `USD` (dólar estadounidense) y puede cambiarse en el perfil entre las disponibles en el catálogo (`PEN`, `USD`, `EUR`).
 
 ## 3. Principios de producto
 
@@ -40,12 +40,12 @@ El admin **no** puede ver los datos financieros de otros usuarios.
 
 ### 6.1 Cuentas y sesión
 
-- Registro con email y contraseña (email normalizado a minúsculas; contraseña de 8 a 128 caracteres).
+- Registro con nombre (1–60 caracteres), usuario (3–30 caracteres: letras, números, punto, guion o guion bajo; normalizado a minúsculas) y contraseña (8 a 128 caracteres).
 - Login y logout. Sesión con JWT en cookie `HttpOnly`, `SameSite=Lax` (ver `ARCHITECTURE.md`).
-- Sin verificación de email ni recuperación por correo en v1.
+- Sin verificación de email ni recuperación por correo en v1 (no se usa email).
 - Cambio de contraseña autenticado (pide contraseña actual).
 - Eliminación de cuenta (Etapa 7): requiere contraseña; borra en cascada pagos, categorías personalizadas, importaciones, conversaciones, acciones, archivos y configuración personal.
-- Mensajes de error de login genéricos ("Credenciales inválidas") para no revelar si un email existe.
+- Mensajes de error de login genéricos ("Credenciales inválidas") para no revelar si un usuario existe.
 
 ### 6.2 Perfil y moneda
 
@@ -58,7 +58,7 @@ Campos del perfil:
 | Foto de perfil | Opcional. JPEG/PNG/WebP, máx. 2 MB. Se re-encuadra a 512×512, se re-codifica (elimina metadatos) y se sirve por endpoint autenticado |
 | Oficio | Lista: Albañil, Gasfitero, Electricista, Carpintero, Mecánico, Taxista/Transportista, Mototaxista, Comerciante/Emprendedor, Vendedor ambulante, Agricultor, Pescador, Estilista/Barbero, Cocinero, Repartidor/Delivery, Profesional independiente, Otro |
 | Oficio (detalle) | Obligatorio solo si elige "Otro", hasta 60 caracteres |
-| Moneda | Código ISO 4217 de la tabla `currencies`; por defecto `PEN` |
+| Moneda | Código ISO 4217 de la tabla `currencies`; por defecto `USD` |
 | Zona horaria | IANA (ej. `America/Lima`); por defecto `America/Lima` |
 
 Reglas de moneda:

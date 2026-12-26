@@ -24,14 +24,14 @@ describe('App', () => {
     routesMock({
       'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
       'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.0' }),
+        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
     })
 
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })).toBeInTheDocument()
     expect(await screen.findByText(/API conectada/)).toBeInTheDocument()
-    expect(screen.getByText(/versión 0\.2\.0/)).toBeInTheDocument()
+    expect(screen.getByText(/versión 0\.2\.1/)).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith(
       '/api/v1/health',
       expect.objectContaining({ credentials: 'include' }),
@@ -52,11 +52,11 @@ describe('App', () => {
     expect(screen.getByText(/No se pudo conectar con la API/)).toBeInTheDocument()
   })
 
-  it('muestra el menú lateral con módulos, créditos y lo colapsa', async () => {
+  it('muestra el menú lateral con módulos y créditos, sin enlace de GitHub, y lo colapsa', async () => {
     routesMock({
       'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
       'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.0' }),
+        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
     })
 
     renderApp('/')
@@ -67,13 +67,10 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/profile')
     expect(screen.getByRole('link', { name: 'Acerca de' })).toHaveAttribute('href', '/about')
-    expect(screen.getAllByText('PagOs v0.2.0 · Licencia MIT').length).toBeGreaterThan(0)
-    const githubLinks = screen.getAllByRole('link', { name: /github\.com\/Juancit015\/PagOs/i })
-    expect(
-      githubLinks.some(
-        (link) => link.getAttribute('href') === 'https://github.com/Juancit015/PagOs',
-      ),
-    ).toBe(true)
+    expect(screen.getAllByText('PagOs v0.2.1 · Licencia MIT').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('@ana').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: /github/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/github\.com/i)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar menú lateral' }))
     expect(screen.getByRole('button', { name: 'Abrir menú lateral' })).toBeInTheDocument()
@@ -83,7 +80,7 @@ describe('App', () => {
     routesMock({
       'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
       'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.0' }),
+        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
       'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
     })
 

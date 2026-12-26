@@ -25,14 +25,14 @@ def test_root_reports_api_info(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["name"] == "PagOs API"
-    assert response.json()["version"] == "0.2.0"
+    assert response.json()["version"] == "0.2.1"
 
 
 def test_health_ok(client: TestClient) -> None:
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "database": "ok", "version": "0.2.0"}
+    assert response.json() == {"status": "ok", "database": "ok", "version": "0.2.1"}
 
 
 def test_health_returns_503_when_database_is_unavailable(client: TestClient) -> None:
@@ -46,5 +46,5 @@ def test_health_returns_503_when_database_is_unavailable(client: TestClient) -> 
     assert response.json() == {
         "status": "error",
         "database": "unavailable",
-        "version": "0.2.0",
+        "version": "0.2.1",
     }

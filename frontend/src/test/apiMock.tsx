@@ -75,7 +75,7 @@ export const ANA_PROFILE: Profile = {
   bio: null,
   occupation: 'Profesional independiente',
   occupation_custom: null,
-  currency_code: 'PEN',
+  currency_code: 'USD',
   timezone: 'America/Lima',
   locale: 'es',
   has_avatar: false,
@@ -84,7 +84,7 @@ export const ANA_PROFILE: Profile = {
 
 export const ANA_USER: Me = {
   id: '11111111-1111-4111-8111-111111111111',
-  email: 'ana@example.com',
+  username: 'ana',
   is_admin: true,
   profile: ANA_PROFILE,
 }

@@ -37,7 +37,7 @@ Terminado cuando:
 
 ## Etapa 2 — Cuentas, sesión y perfil ✅
 
-> Cerrada el 2026-12-26 (versión `0.2.0`). Incluye rate limit en memoria para login, registro y cambio de contraseña; primer usuario admin con bloqueo transaccional; avatar validado y re-codificado a WebP 512×512 servido por endpoint autenticado; frontend con React Router, TanStack Query y React Hook Form + Zod.
+> Cerrada el 2026-12-26 (versión `0.2.0`; ajustes publicados con `0.2.1`). Incluye rate limit en memoria para login, registro y cambio de contraseña; primer usuario admin con bloqueo transaccional; avatar validado y re-codificado a WebP 512×512 servido por endpoint autenticado; frontend con React Router, TanStack Query y React Hook Form + Zod. Los ajustes `0.2.1` sustituyen el email por nombre de usuario, ponen el dólar (`USD`) como moneda por defecto, añaden «ver contraseña» y placeholders en login/registro, y retiran el enlace de GitHub del menú lateral.
 
 **Objetivo:** un usuario puede registrarse, iniciar sesión, editar su perfil y sus datos quedan aislados.
 
@@ -54,7 +54,7 @@ Entregables frontend:
 
 Terminado cuando:
 - Flujo registro → login → editar perfil → logout → login funciona en navegador.
-- Tests de API cubren: email duplicado, contraseña débil, credenciales inválidas, acceso sin sesión (401), usuario A no accede a datos de B (404), primer usuario es admin y el segundo no.
+- Tests de API cubren: usuario duplicado, contraseña débil, credenciales inválidas, acceso sin sesión (401), usuario A no accede a datos de B (404), primer usuario es admin y el segundo no.
 - Tests de UI para los formularios de login/registro/perfil.
 
 ---

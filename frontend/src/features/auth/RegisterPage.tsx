@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { ApiError } from '../../shared/api/client'
 import { Alert } from '../../shared/ui/Alert'
+import { PasswordInput } from '../../shared/ui/PasswordInput'
 import {
   errorClass,
   inputClass,
@@ -22,11 +23,14 @@ const registerSchema = z
       .trim()
       .min(1, 'Ingresa tu nombre.')
       .max(60, 'El nombre no puede superar 60 caracteres.'),
-    email: z
+    username: z
       .string()
       .trim()
-      .min(1, 'Ingresa tu email.')
-      .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Ingresa un email válido.'),
+      .min(1, 'Ingresa un usuario.')
+      .regex(
+        /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}$/,
+        'El usuario debe tener entre 3 y 30 caracteres y usar solo letras, números, punto, guion o guion bajo.',
+      ),
     password: z
       .string()
       .min(8, 'La contraseña debe tener al menos 8 caracteres.')
@@ -52,7 +56,7 @@ export default function RegisterPage() {
     resolver: zodResolver(registerSchema),
     defaultValues: {
       display_name: '',
-      email: '',
+      username: '',
       password: '',
       confirm_password: '',
     },
@@ -60,13 +64,14 @@ export default function RegisterPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)
+    const username = values.username.toLowerCase()
     try {
       await registerUser({
         display_name: values.display_name,
-        email: values.email,
+        username,
         password: values.password,
       })
-      navigate('/login', { replace: true, state: { registered: true } })
+      navigate('/login', { replace: true, state: { registered: true, username } })
     } catch (error) {
       setServerError(
         error instanceof ApiError
@@ -97,12 +102,15 @@ export default function RegisterPage() {
 
         <div>
           <label htmlFor="register-name" className={labelClass}>
-            Nombre visible
+            Nombre
           </label>
           <input
             id="register-name"
             type="text"
             autoComplete="name"
+            placeholder="Tu nombre"
+            maxLength={60}
+            autoFocus
             className={`${inputClass} mt-1`}
             aria-invalid={errors.display_name ? 'true' : 'false'}
             {...register('display_name')}
@@ -113,33 +121,43 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="register-email" className={labelClass}>
-            Email
+          <label htmlFor="register-username" className={labelClass}>
+            Usuario
           </label>
           <input
-            id="register-email"
-            type="email"
-            autoComplete="email"
+            id="register-username"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Elige un usuario"
+            maxLength={30}
             className={`${inputClass} mt-1`}
-            aria-invalid={errors.email ? 'true' : 'false'}
-            {...register('email')}
+            aria-describedby="register-username-help"
+            aria-invalid={errors.username ? 'true' : 'false'}
+            {...register('username')}
           />
-          {errors.email && <p className={errorClass}>{errors.email.message}</p>}
+          <p id="register-username-help" className="mt-1 text-xs text-slate-500">
+            De 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
+          </p>
+          {errors.username && <p className={errorClass}>{errors.username.message}</p>}
         </div>
 
         <div>
           <label htmlFor="register-password" className={labelClass}>
             Contraseña
           </label>
-          <input
+          <PasswordInput
             id="register-password"
-            type="password"
             autoComplete="new-password"
-            className={`${inputClass} mt-1`}
+            placeholder="Mínimo 8 caracteres"
+            className="mt-1"
+            aria-describedby="register-password-help"
             aria-invalid={errors.password ? 'true' : 'false'}
             {...register('password')}
           />
-          <p className="mt-1 text-xs text-slate-500">
+          <p id="register-password-help" className="mt-1 text-xs text-slate-500">
             Entre 8 y 128 caracteres.
           </p>
           {errors.password && (
@@ -151,11 +169,11 @@ export default function RegisterPage() {
           <label htmlFor="register-confirm" className={labelClass}>
             Repite la contraseña
           </label>
-          <input
+          <PasswordInput
             id="register-confirm"
-            type="password"
             autoComplete="new-password"
-            className={`${inputClass} mt-1`}
+            placeholder="Escribe la contraseña otra vez"
+            className="mt-1"
             aria-invalid={errors.confirm_password ? 'true' : 'false'}
             {...register('confirm_password')}
           />

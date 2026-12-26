@@ -6,68 +6,75 @@ from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.core.security import create_access_token
-from tests.support import DEFAULT_EMAIL, DEFAULT_PASSWORD, login, register
+from tests.support import DEFAULT_PASSWORD, DEFAULT_USERNAME, login, register
 
 
 def test_first_user_is_admin_and_second_is_not(client: TestClient) -> None:
-    first = register(client, "Ana@Example.com", display_name="Ana")
+    first = register(client, "AnaP", display_name="Ana")
     assert first.status_code == 201
     data = first.json()
-    assert data["email"] == "ana@example.com"
+    assert data["username"] == "anap"
     assert data["is_admin"] is True
     profile = data["profile"]
     assert profile["display_name"] == "Ana"
     assert profile["occupation"] == "Profesional independiente"
-    assert profile["currency_code"] == "PEN"
+    assert profile["currency_code"] == "USD"
     assert profile["timezone"] == "America/Lima"
     assert profile["locale"] == "es"
     assert profile["has_avatar"] is False
     # El registro no inicia sesión automáticamente.
     assert "pagos_session" not in client.cookies
 
-    second = register(client, "luis@example.com", display_name="Luis")
+    second = register(client, "luis", display_name="Luis")
     assert second.status_code == 201
     assert second.json()["is_admin"] is False
 
 
-def test_register_duplicate_email_is_case_insensitive(client: TestClient) -> None:
-    assert register(client, "ana@example.com").status_code == 201
+def test_register_duplicate_username_is_case_insensitive(client: TestClient) -> None:
+    assert register(client, "anap").status_code == 201
 
-    duplicate = register(client, "ANA@EXAMPLE.COM")
+    duplicate = register(client, "ANAP")
 
     assert duplicate.status_code == 409
     assert duplicate.json() == {
-        "code": "email_taken",
-        "message": "Ya existe una cuenta con ese email.",
+        "code": "username_taken",
+        "message": "Ese nombre de usuario ya está en uso.",
     }
 
 
 def test_register_rejects_weak_and_too_long_passwords(client: TestClient) -> None:
-    weak = register(client, "ana@example.com", password="corta")
+    weak = register(client, "ana", password="corta")
     assert weak.status_code == 422
     assert weak.json()["code"] == "validation_error"
     assert "contraseña" in weak.json()["message"]
 
-    too_long = register(client, "ana@example.com", password="x" * 129)
+    too_long = register(client, "ana", password="x" * 129)
     assert too_long.status_code == 422
     assert too_long.json()["code"] == "validation_error"
 
 
-def test_register_rejects_invalid_email(client: TestClient) -> None:
-    response = client.post(
+def test_register_rejects_invalid_username_and_blank_name(client: TestClient) -> None:
+    for username in ("ab", "ana perez", "ana@perez", "ana!"):
+        response = register(client, username, display_name="Ana")
+        assert response.status_code == 422, username
+        assert response.json()["code"] == "validation_error"
+        assert "usuario" in response.json()["message"].lower()
+
+    no_name = client.post(
         "/api/v1/auth/register",
-        json={"email": "no-es-un-email", "password": DEFAULT_PASSWORD},
+        json={"username": "ana", "password": DEFAULT_PASSWORD, "display_name": "   "},
     )
+    assert no_name.status_code == 422
+    assert no_name.json()["code"] == "validation_error"
+    assert "nombre" in no_name.json()["message"].lower()
 
-    assert response.status_code == 422
-    assert response.json()["code"] == "validation_error"
 
-
-def test_register_derives_display_name_when_omitted(client: TestClient) -> None:
-    response = register(client, "juan.perez@example.com", display_name=None)
+def test_register_normalizes_username_and_name(client: TestClient) -> None:
+    response = register(client, "  Ana.P  ", display_name="  Ana Pérez  ")
 
     assert response.status_code == 201
-    assert response.json()["profile"]["display_name"] == "juan.perez"
+    assert response.json()["username"] == "ana.p"
+    assert response.json()["profile"]["display_name"] == "Ana Pérez"
 
 
 def test_login_sets_httponly_cookie_and_logout_clears_session(
@@ -75,10 +82,10 @@ def test_login_sets_httponly_cookie_and_logout_clears_session(
 ) -> None:
     assert register(client).status_code == 201
 
-    logged_in = login(client)
+    logged_in = login(client, DEFAULT_USERNAME.upper())
 
     assert logged_in.status_code == 200
-    assert logged_in.json()["email"] == DEFAULT_EMAIL
+    assert logged_in.json()["username"] == DEFAULT_USERNAME
     assert logged_in.json()["profile"]["display_name"] == "Ana Pérez"
     cookie_header = logged_in.headers["set-cookie"].lower()
     assert "pagos_session=" in cookie_header
@@ -88,7 +95,7 @@ def test_login_sets_httponly_cookie_and_logout_clears_session(
 
     me = client.get("/api/v1/auth/me")
     assert me.status_code == 200
-    assert me.json()["email"] == DEFAULT_EMAIL
+    assert me.json()["username"] == DEFAULT_USERNAME
 
     logged_out = client.post("/api/v1/auth/logout")
     assert logged_out.status_code == 204
@@ -101,16 +108,16 @@ def test_login_sets_httponly_cookie_and_logout_clears_session(
 def test_login_failures_are_generic(client: TestClient) -> None:
     assert register(client).status_code == 201
 
-    wrong_password = login(client, DEFAULT_EMAIL, "OtraClave123")
-    unknown_email = login(client, "nadie@example.com", "OtraClave123")
+    wrong_password = login(client, DEFAULT_USERNAME, "OtraClave123")
+    unknown_username = login(client, "nadie", "OtraClave123")
 
     assert wrong_password.status_code == 401
-    assert unknown_email.status_code == 401
+    assert unknown_username.status_code == 401
     assert wrong_password.json() == {
         "code": "invalid_credentials",
         "message": "Credenciales inválidas.",
     }
-    assert unknown_email.json() == wrong_password.json()
+    assert unknown_username.json() == wrong_password.json()
 
 
 def test_protected_endpoints_require_session(client: TestClient) -> None:
@@ -186,31 +193,31 @@ def test_change_password_requires_current_and_replaces_it(client: TestClient) ->
     assert changed.status_code == 204
 
     assert client.post("/api/v1/auth/logout").status_code == 204
-    assert login(client, DEFAULT_EMAIL, DEFAULT_PASSWORD).status_code == 401
-    assert login(client, DEFAULT_EMAIL, "NuevaClave456").status_code == 200
+    assert login(client, DEFAULT_USERNAME, DEFAULT_PASSWORD).status_code == 401
+    assert login(client, DEFAULT_USERNAME, "NuevaClave456").status_code == 200
 
 
 def test_login_rate_limit_blocks_after_failures(client: TestClient) -> None:
     assert register(client).status_code == 201
 
     for _ in range(5):
-        assert login(client, DEFAULT_EMAIL, "Incorrecta123").status_code == 401
+        assert login(client, DEFAULT_USERNAME, "Incorrecta123").status_code == 401
 
-    blocked = login(client, DEFAULT_EMAIL, "Incorrecta123")
+    blocked = login(client, DEFAULT_USERNAME, "Incorrecta123")
     assert blocked.status_code == 429
     assert blocked.json()["code"] == "rate_limited"
     assert int(blocked.headers["Retry-After"]) >= 1
 
     # Incluso la contraseña correcta queda bloqueada durante la ventana.
-    assert login(client, DEFAULT_EMAIL, DEFAULT_PASSWORD).status_code == 429
+    assert login(client, DEFAULT_USERNAME, DEFAULT_PASSWORD).status_code == 429
 
 
 def test_register_rate_limit_blocks_after_attempts(client: TestClient) -> None:
     for index in range(5):
-        created = register(client, f"user{index}@example.com")
+        created = register(client, f"user{index}")
         assert created.status_code == 201
 
-    blocked = register(client, "user5@example.com")
+    blocked = register(client, "user5")
 
     assert blocked.status_code == 429
     assert blocked.json()["code"] == "rate_limited"

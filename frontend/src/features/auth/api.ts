@@ -2,14 +2,14 @@ import { apiGet, apiPost } from '../../shared/api/client'
 import type { Me } from '../../shared/types'
 
 export interface LoginInput {
-  email: string
+  username: string
   password: string
 }
 
 export interface RegisterInput {
-  email: string
+  display_name: string
+  username: string
   password: string
-  display_name?: string
 }
 
 export interface ChangePasswordInput {

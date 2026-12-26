@@ -13,6 +13,17 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.2.1] - 2026-12-26 — Ajustes de la Etapa 2: usuario, USD y acceso
+
+### Cambiado
+
+- **Autenticación por nombre de usuario en lugar de email:** el registro pide nombre, usuario y contraseña (sin email). El usuario se normaliza a minúsculas, admite de 3 a 30 caracteres (`a-z`, `0-9`, punto, guion o guion bajo; empieza por letra o número) y es único sin distinguir mayúsculas (`CITEXT`). Actualiza el modelo `users`, esquemas, endpoints y pruebas; el primer admin y el rate limit usan el nombre de usuario (D-030).
+- **Migración Alembic `0002_username_usd`:** añade `users.username` (deriva un usuario válido del email anterior para cuentas existentes), elimina `users.email`, cambia el valor por defecto de `profiles.currency_code` a `USD` y pasa a `USD` los perfiles existentes que tenían `PEN`.
+- **Moneda por defecto USD** en backend, migraciones, frontend y mocks; el catálogo de monedas sigue ofreciendo `PEN`, `USD` y `EUR`, y el usuario puede elegir otra desde su perfil (D-031).
+- **Login y registro más claros:** campo de usuario con placeholder y `autocomplete`, botón para mostrar u ocultar la contraseña (accesible por teclado, con `aria-label` y `aria-pressed`), contraseñas con `autocomplete` correcto y textos de ayuda. El cambio de contraseña del perfil también permite mostrarla.
+- **Menú lateral:** se retira el enlace a GitHub; se conservan los créditos «PagOs v0.2.1 · Licencia MIT» y el enlace al repositorio sigue disponible en «Acerca de».
+- Versión `0.2.1` en backend y frontend; documentación, decisiones y pruebas actualizadas (backend 30, frontend 18).
+
 ## [0.2.0] - 2026-12-26 — Etapa 2: Cuentas, sesión y perfil
 
 ### Añadido

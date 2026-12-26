@@ -121,10 +121,10 @@ erDiagram
 ### Tablas
 
 **users**
-`id UUID PK`, `email CITEXT UNIQUE NOT NULL`, `password_hash TEXT NOT NULL`, `is_admin BOOL NOT NULL DEFAULT false`, `is_active BOOL NOT NULL DEFAULT true`, `created_at`, `updated_at TIMESTAMPTZ`.
+`id UUID PK`, `username CITEXT UNIQUE NOT NULL` (3–30 caracteres, normalizado a minúsculas), `password_hash TEXT NOT NULL`, `is_admin BOOL NOT NULL DEFAULT false`, `is_active BOOL NOT NULL DEFAULT true`, `created_at`, `updated_at TIMESTAMPTZ`.
 
 **profiles**
-`user_id UUID PK FK→users ON DELETE CASCADE`, `display_name VARCHAR(60) NOT NULL`, `bio VARCHAR(300)`, `avatar_path TEXT NULL`, `occupation VARCHAR(40) NOT NULL`, `occupation_custom VARCHAR(60) NULL`, `currency_code CHAR(3) NOT NULL FK→currencies`, `timezone VARCHAR(64) NOT NULL DEFAULT 'America/Lima'`, `locale VARCHAR(10) NOT NULL DEFAULT 'es'`, `created_at`, `updated_at`.
+`user_id UUID PK FK→users ON DELETE CASCADE`, `display_name VARCHAR(60) NOT NULL`, `bio VARCHAR(300)`, `avatar_path TEXT NULL`, `occupation VARCHAR(40) NOT NULL`, `occupation_custom VARCHAR(60) NULL`, `currency_code CHAR(3) NOT NULL DEFAULT 'USD' FK→currencies`, `timezone VARCHAR(64) NOT NULL DEFAULT 'America/Lima'`, `locale VARCHAR(10) NOT NULL DEFAULT 'es'`, `created_at`, `updated_at`.
 
 **currencies** (seed: PEN, USD, EUR)
 `code CHAR(3) PK`, `name VARCHAR(60)`, `symbol VARCHAR(8)`, `decimal_places SMALLINT NOT NULL DEFAULT 2`.
@@ -173,7 +173,7 @@ erDiagram
 - **Sesión:** JWT firmado (HS256) con `sub` (id de usuario), emitido como cookie `HttpOnly` llamada `pagos_session`, `SameSite=Lax`, `Path=/`, `Secure` configurable (activar al servir por HTTPS), expiración 7 días. Logout borra la cookie. En desarrollo el frontend usa proxy de Vite hacia el backend para que la cookie sea del mismo origen. Implementado en la Etapa 2.
 - **CSRF:** con `SameSite=Lax` y API JSON (sin formularios cross-site) el riesgo es bajo; las peticiones de escritura exigirán `Content-Type: application/json` (salvo el upload multipart controlado). Si en el futuro se separa el dominio, añadir token CSRF.
 - **Autorización:** dependencia `get_current_user` en todos los endpoints protegidos; `require_admin` para configuración de IA. Todo recurso se busca con `user_id` incluido; si no aparece, 404.
-- **Rate limit:** en `POST /auth/login` y `POST /auth/register` (por IP y email), cambio de contraseña y límite de mensajes de IA por usuario (p. ej. 30/hora) para controlar costos. En la Etapa 2 es una ventana deslizante en memoria por proceso (5 intentos cada 5 minutos; D-026).
+- **Rate limit:** en `POST /auth/login` y `POST /auth/register` (por IP y usuario), cambio de contraseña y límite de mensajes de IA por usuario (p. ej. 30/hora) para controlar costos. En la Etapa 2 es una ventana deslizante en memoria por proceso (5 intentos cada 5 minutos; D-026).
 - **Uploads:** tamaño máximo y tipo validado por contenido (no solo extensión). CSV: texto UTF-8/cp1252. XLSX: validar que sea ZIP/Office válido y leer solo primera hoja con `openpyxl(read_only=True)`. Avatar: verificar imagen real y re-codificar con Pillow. Nombres aleatorios; nunca usar el nombre original como ruta.
 - **IA:** la clave del proveedor se cifra con Fernet usando `PAGOS_ENCRYPTION_KEY` (variable de entorno, fuera de git). La clave nunca se registra en logs ni se devuelve; la API solo expone `has_key` y `api_key_hint` (últimos 4). El contenido de archivos y mensajes del usuario se trata como datos no confiables (ver `AI.md`).
 - **Secretos:** `.env` ignorado; `.env.example` documenta todas las variables sin valores reales.

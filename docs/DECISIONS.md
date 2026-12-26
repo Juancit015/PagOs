@@ -33,6 +33,8 @@ Cada decisión relevante queda aquí con su motivo. Si una decisión cambia, se 
 | D-027 | **Primer usuario administrador con `pg_advisory_xact_lock`**; el registro no inicia sesión automáticamente y responde `201` con los datos públicos del usuario | Evita carreras entre registros concurrentes y mantiene explícito el inicio de sesión; el admin solo configura la IA y no accede a datos ajenos | 2 |
 | D-028 | **Avatar validado por contenido con Pillow**, recortado a 512×512 y re-codificado a WebP sin metadatos; se guarda como `avatars/<user_id>.webp` bajo `UPLOAD_DIR` y se sirve por `GET /profile/avatar` autenticado | Elimina metadatos y nombres maliciosos, reduce el peso y mantiene la foto privada del usuario | 2 |
 | D-029 | **Frontend con React Router, TanStack Query, React Hook Form + Zod y un contexto de sesión mínimo**; rutas públicas y protegidas con guards | Estado del servidor en caché, formularios validados en cliente (sin confiar en él para seguridad) y sin estado global innecesario | 2 |
+| D-030 | **Cuentas con nombre de usuario en lugar de email:** registro con nombre (1–60), usuario (3–30; `a-z`, `0-9`, punto, guion o guion bajo, normalizado a minúsculas y único `CITEXT`) y contraseña (8–128); login por usuario; el rate limit usa usuario en lugar de email | En una app local sin verificación ni recuperación por correo el email era un dato innecesario; el usuario es más directo. Reemplaza la parte de email de D-019 y D-026 | 2 |
+| D-031 | **Moneda por defecto USD** para los perfiles nuevos; el catálogo mantiene `PEN`, `USD` y `EUR` y el perfil puede cambiarla | Pedido del usuario; los valores iniciales muestran dólares por defecto. Reemplaza el valor por defecto de D-006 | 2 |
 
 ## Cómo registrar una nueva decisión
 

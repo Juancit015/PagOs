@@ -1,6 +1,6 @@
 """Constantes compartidas de perfil y catálogos (fuente: docs/SPEC.md)."""
 
-DEFAULT_CURRENCY = "PEN"
+DEFAULT_CURRENCY = "USD"
 DEFAULT_TIMEZONE = "America/Lima"
 DEFAULT_LOCALE = "es"
 DEFAULT_OCCUPATION = "Profesional independiente"

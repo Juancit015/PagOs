@@ -9,8 +9,8 @@ from httpx import Response
 from PIL import Image
 
 from tests.support import (
-    DEFAULT_EMAIL,
     DEFAULT_PASSWORD,
+    DEFAULT_USERNAME,
     login,
     register,
     register_and_login,
@@ -70,7 +70,7 @@ def test_get_profile_returns_defaults(client: TestClient) -> None:
     assert data["bio"] is None
     assert data["occupation"] == "Profesional independiente"
     assert data["occupation_custom"] is None
-    assert data["currency_code"] == "PEN"
+    assert data["currency_code"] == "USD"
     assert data["timezone"] == "America/Lima"
     assert data["locale"] == "es"
     assert data["has_avatar"] is False
@@ -86,7 +86,7 @@ def test_update_profile_fields(client: TestClient) -> None:
             "display_name": "  Ana María  ",
             "bio": "  Costurera independiente en Lima.  ",
             "occupation": "Cocinero",
-            "currency_code": "usd",
+            "currency_code": "eur",
             "timezone": "America/Bogota",
             "locale": "ES",
         },
@@ -98,12 +98,12 @@ def test_update_profile_fields(client: TestClient) -> None:
     assert data["bio"] == "Costurera independiente en Lima."
     assert data["occupation"] == "Cocinero"
     assert data["occupation_custom"] is None
-    assert data["currency_code"] == "USD"
+    assert data["currency_code"] == "EUR"
     assert data["timezone"] == "America/Bogota"
     assert data["locale"] == "es"
 
     me = client.get("/api/v1/auth/me")
-    assert me.json()["profile"]["currency_code"] == "USD"
+    assert me.json()["profile"]["currency_code"] == "EUR"
     assert me.json()["profile"]["display_name"] == "Ana María"
 
     cleared = client.patch("/api/v1/profile", json={"bio": None})
@@ -162,8 +162,8 @@ def test_invalid_profile_values_are_rejected_without_side_effects(
 
 
 def test_user_cannot_see_or_touch_another_users_profile(client: TestClient) -> None:
-    assert register(client, "ana@example.com", display_name="Ana").status_code == 201
-    assert login(client, "ana@example.com").status_code == 200
+    assert register(client, "ana", display_name="Ana").status_code == 201
+    assert login(client, "ana").status_code == 200
     ana_updated = client.patch(
         "/api/v1/profile",
         json={"display_name": "Solo Ana", "bio": "Dato privado de Ana"},
@@ -174,8 +174,8 @@ def test_user_cannot_see_or_touch_another_users_profile(client: TestClient) -> N
     assert ana_avatar.status_code == 200
     assert client.post("/api/v1/auth/logout").status_code == 204
 
-    assert register(client, "bruno@example.com", display_name="Bruno").status_code == 201
-    bruno_login = login(client, "bruno@example.com")
+    assert register(client, "bruno", display_name="Bruno").status_code == 201
+    bruno_login = login(client, "bruno")
     assert bruno_login.status_code == 200
     bruno_profile = client.get("/api/v1/profile")
     assert bruno_profile.status_code == 200
@@ -196,7 +196,7 @@ def test_user_cannot_see_or_touch_another_users_profile(client: TestClient) -> N
     assert client.get("/api/v1/profile").json()["display_name"] == "Bruno"
 
     assert client.post("/api/v1/auth/logout").status_code == 204
-    assert login(client, "ana@example.com").status_code == 200
+    assert login(client, "ana").status_code == 200
     ana_profile = client.get("/api/v1/profile").json()
     assert ana_profile["display_name"] == "Solo Ana"
     assert ana_profile["bio"] == "Dato privado de Ana"
@@ -255,7 +255,7 @@ def test_login_still_works_after_profile_changes(client: TestClient) -> None:
     register_and_login(client)
     assert client.patch("/api/v1/profile", json={"display_name": "Nuevo Nombre"}).status_code == 200
     assert client.post("/api/v1/auth/logout").status_code == 204
-    relogin = login(client, DEFAULT_EMAIL, DEFAULT_PASSWORD)
+    relogin = login(client, DEFAULT_USERNAME, DEFAULT_PASSWORD)
 
     assert relogin.status_code == 200
     assert relogin.json()["profile"]["display_name"] == "Nuevo Nombre"

@@ -12,7 +12,7 @@ export interface Profile {
 
 export interface Me {
   id: string
-  email: string
+  username: string
   is_admin: boolean
   profile: Profile
 }

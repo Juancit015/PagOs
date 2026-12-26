@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { apiErrorMessage } from '../../shared/api/client'
 import { Alert } from '../../shared/ui/Alert'
+import { PasswordInput } from '../../shared/ui/PasswordInput'
 import {
   dangerButtonClass,
   errorClass,
@@ -107,7 +108,7 @@ export default function ProfilePage() {
       bio: profile?.bio ?? '',
       occupation: profile?.occupation ?? 'Profesional independiente',
       occupation_custom: profile?.occupation_custom ?? '',
-      currency_code: profile?.currency_code ?? 'PEN',
+      currency_code: profile?.currency_code ?? 'USD',
       timezone: profile?.timezone ?? 'America/Lima',
       locale: profile?.locale ?? 'es',
     },
@@ -385,6 +386,7 @@ export default function ProfilePage() {
                 id="profile-display-name"
                 type="text"
                 autoComplete="name"
+                placeholder="Tu nombre"
                 maxLength={60}
                 className={`${inputClass} mt-1`}
                 aria-invalid={profileForm.formState.errors.display_name ? 'true' : 'false'}
@@ -575,11 +577,11 @@ export default function ProfilePage() {
             <label htmlFor="password-current" className={labelClass}>
               Contraseña actual
             </label>
-            <input
+            <PasswordInput
               id="password-current"
-              type="password"
               autoComplete="current-password"
-              className={`${inputClass} mt-1`}
+              placeholder="Tu contraseña actual"
+              className="mt-1"
               aria-invalid={
                 passwordForm.formState.errors.current_password ? 'true' : 'false'
               }
@@ -596,11 +598,11 @@ export default function ProfilePage() {
             <label htmlFor="password-new" className={labelClass}>
               Nueva contraseña
             </label>
-            <input
+            <PasswordInput
               id="password-new"
-              type="password"
               autoComplete="new-password"
-              className={`${inputClass} mt-1`}
+              placeholder="Mínimo 8 caracteres"
+              className="mt-1"
               aria-invalid={passwordForm.formState.errors.new_password ? 'true' : 'false'}
               {...passwordForm.register('new_password')}
             />
@@ -615,11 +617,11 @@ export default function ProfilePage() {
             <label htmlFor="password-confirm" className={labelClass}>
               Repite la nueva contraseña
             </label>
-            <input
+            <PasswordInput
               id="password-confirm"
-              type="password"
               autoComplete="new-password"
-              className={`${inputClass} mt-1`}
+              placeholder="Repite la nueva contraseña"
+              className="mt-1"
               aria-invalid={
                 passwordForm.formState.errors.confirm_password ? 'true' : 'false'
               }

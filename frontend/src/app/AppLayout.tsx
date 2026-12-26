@@ -8,7 +8,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
-  GitHubIcon,
   HomeIcon,
   InfoIcon,
   LogoutIcon,
@@ -16,8 +15,6 @@ import {
   UserIcon,
 } from './icons'
 
-const GITHUB_URL = 'https://github.com/Juancit015/PagOs'
-const GITHUB_LABEL = 'github.com/Juancit015/PagOs'
 const ATTRIBUTION = `PagOs v${APP_VERSION} · Licencia MIT`
 const SIDEBAR_STORAGE_KEY = 'pagos.sidebar.collapsed'
 
@@ -67,16 +64,6 @@ function Attribution({ compact = false }: { compact?: boolean }) {
         <p className="font-semibold text-slate-600" title={ATTRIBUTION}>
           v{APP_VERSION}
         </p>
-        <a
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`GitHub de PagOs: ${GITHUB_LABEL}`}
-          title={GITHUB_LABEL}
-          className="mt-2 inline-flex text-slate-500 transition hover:text-emerald-700"
-        >
-          <GitHubIcon className="h-5 w-5" />
-        </a>
       </div>
     )
   }
@@ -84,15 +71,6 @@ function Attribution({ compact = false }: { compact?: boolean }) {
   return (
     <div>
       <p className="text-xs text-slate-500">{ATTRIBUTION}</p>
-      <a
-        href={GITHUB_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition hover:text-emerald-700"
-      >
-        <GitHubIcon className="h-4 w-4 shrink-0" />
-        <span>{GITHUB_LABEL}</span>
-      </a>
     </div>
   )
 }
@@ -105,7 +83,7 @@ export default function AppLayout() {
   const [loggingOut, setLoggingOut] = useState(false)
 
   const profile = user?.profile
-  const initials = (profile?.display_name ?? user?.email ?? 'U').trim().slice(0, 1).toUpperCase()
+  const initials = (profile?.display_name ?? user?.username ?? 'U').trim().slice(0, 1).toUpperCase()
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -242,7 +220,7 @@ export default function AppLayout() {
               <p className="truncate text-sm font-semibold text-slate-900">
                 {profile?.display_name ?? 'Usuario'}
               </p>
-              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+              <p className="truncate text-xs text-slate-500">@{user?.username}</p>
             </div>
           </div>
 
@@ -268,46 +246,26 @@ export default function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <header className="relative sticky top-0 z-20 flex items-center justify-center border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Abrir menú de navegación"
             aria-controls="app-sidebar"
             aria-expanded={mobileOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-50"
+            className="absolute left-4 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-50"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
           <img src={logoPagOs} alt="PagOs" className="h-8 w-auto" />
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`GitHub de PagOs: ${GITHUB_LABEL}`}
-            title={GITHUB_LABEL}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-          >
-            <GitHubIcon className="h-4 w-4" />
-          </a>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           <Outlet />
         </main>
 
-        <footer className="border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 md:hidden">
-          <div className="flex flex-col items-center gap-1 text-center">
-            <p>{ATTRIBUTION}</p>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-slate-600 transition hover:text-emerald-700"
-            >
-              {GITHUB_LABEL}
-            </a>
-          </div>
+        <footer className="border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-500 md:hidden">
+          {ATTRIBUTION}
         </footer>
       </div>
     </div>

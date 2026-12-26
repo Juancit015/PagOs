@@ -83,7 +83,7 @@ export default function HomePage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
             Tu cuenta
           </h2>
-          <p className="mt-2 font-semibold text-slate-900">{user?.email}</p>
+          <p className="mt-2 font-semibold text-slate-900">@{user?.username}</p>
           <p className="mt-1 text-sm text-slate-600">
             {user?.is_admin ? 'Administrador de esta instancia' : 'Usuario'}
           </p>

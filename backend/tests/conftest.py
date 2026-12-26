@@ -9,12 +9,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.db import engine, get_db
 from app.core.rate_limit import rate_limiter
 from app.main import app
+from app.modules.users.models import User
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +47,8 @@ def db_session() -> Generator[Session, None, None]:
         autoflush=False,
     )
     try:
+        # Aísla las pruebas de cuentas reales que ya existan en la base local.
+        session.execute(delete(User))
         yield session
     finally:
         session.close()

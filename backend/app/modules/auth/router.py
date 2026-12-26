@@ -70,7 +70,7 @@ def login(
     response: Response,
     db: DbSession,
 ) -> MeResponse:
-    user = service.authenticate_user(db, str(payload.email), payload.password, _client_ip(request))
+    user = service.authenticate_user(db, payload.username, payload.password, _client_ip(request))
     token = create_access_token(str(user.id))
     _set_session_cookie(response, token)
     return service.build_me(user)

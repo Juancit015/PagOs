@@ -2,7 +2,7 @@
 
 Sistema web open source de gestión de ingresos personales para trabajadores independientes y pequeños emprendedores que cobran día a día.
 
-> **Estado:** Etapa 2 completada — cuentas, sesión y perfil (registro, login, perfil editable, foto de avatar, moneda y zona horaria). Siguiente: Etapa 3 (ingresos y dashboard). Ver [hoja de ruta](docs/ROADMAP.md).
+> **Estado:** Etapa 2 completada — cuentas, sesión y perfil (registro con usuario, login, perfil editable, foto de avatar, moneda y zona horaria). Versión `0.2.1` con los ajustes de acceso (usuario en lugar de email, USD por defecto, ver contraseña y placeholders). Siguiente: Etapa 3 (ingresos y dashboard). Ver [hoja de ruta](docs/ROADMAP.md).
 
 ## Qué es PagOs
 
@@ -13,8 +13,8 @@ La app habla siempre de **ingresos** en su interfaz; "PagOs" queda como marca de
 ## Alcance de la v1 (resumen)
 
 - Solo **ingresos** (no gastos, no saldos, no presupuestos).
-- Cuentas de usuario con email y contraseña, con **aislamiento total de datos** entre usuarios.
-- Perfil editable: nombre, descripción, foto, oficio, moneda (por defecto `PEN`) y zona horaria.
+- Cuentas de usuario con nombre de usuario y contraseña, con **aislamiento total de datos** entre usuarios.
+- Perfil editable: nombre, descripción, foto, oficio, moneda (por defecto `USD`) y zona horaria.
 - Registro de pagos diarios con monto, fecha, descripción y categoría.
 - Dashboard con ingresos del mes, pagos registrados, promedio diario, proyección estimada y actividad reciente.
 - Historial con filtros y estadísticas (mejor día, mejor semana, mejor mes, categorías, series).
@@ -36,8 +36,8 @@ docker compose up --build
 Abre **<http://localhost:5173>**. Si aún no hay sesión, te llevará a la pantalla de inicio de sesión.
 
 **Primer uso:**
-1. Entra en **Crear cuenta** (`/register`) y registra tu email y contraseña (mínimo 8 caracteres).
-2. Inicia sesión en `/login`. El registro no abre sesión automáticamente.
+1. Entra en **Crear cuenta** (`/register`) y registra tu nombre, usuario y contraseña (mínimo 8 caracteres). El usuario admite de 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
+2. Inicia sesión en `/login` con tu usuario y contraseña. El registro no abre sesión automáticamente. Puedes mostrar u ocultar la contraseña con el botón del ojo.
 3. Ve a **Perfil** para personalizar tu nombre, oficio, moneda, zona horaria y foto.
 4. Al terminar, pulsa **Salir**. Tu sesión se guarda en una cookie `HttpOnly` y tu contraseña con Argon2id; la foto se recorta a 512×512 y se guarda como WebP sin metadatos.
 
@@ -47,7 +47,7 @@ El **primer usuario registrado** de la instalación es el administrador (podrá 
 |---|---|---|
 | Frontend (Vite) | <http://localhost:5173> | Proxy de `/api` hacia el backend |
 | Backend (FastAPI) | <http://localhost:8000> | Documentación interactiva en <http://localhost:8000/docs> |
-| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.2.0"}` |
+| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.2.1"}` |
 | PostgreSQL 17 | `localhost:5432` | Datos persistentes en el volumen `pagos_pgdata` |
 
 `docker compose` funciona sin `.env` gracias a valores por defecto. Si quieres personalizar algo, copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`). **Nunca subas `.env` a git.**
@@ -122,7 +122,7 @@ PagOs/
 ├─ .github/workflows/ci.yml   # CI: backend + frontend
 ├─ docs/                      # especificación, arquitectura, IA, roadmap y decisiones
 ├─ backend/
-│  ├─ alembic/versions/       # migración 0001_accounts (monedas, usuarios, perfiles, ajustes)
+│  ├─ alembic/versions/       # migraciones 0001_accounts y 0002_username_usd (monedas, usuarios, perfiles, ajustes)
 │  ├─ app/
 │  │  ├─ main.py              # fábrica de FastAPI, CORS y manejo de errores
 │  │  ├─ api/                 # /health y router raíz de la API v1
@@ -190,7 +190,9 @@ El backend organiza cada dominio en `backend/app/modules/<modulo>/` con capas `r
 | 6 | 0.6.0 | PAGOs AI en modo lectura (chat + herramientas) | Pendiente |
 | 7 | 1.0.0 | Acciones de IA con confirmación, pulido y release | Pendiente |
 
-Detalle en [docs/ROADMAP.md](docs/ROADMAP.md).
+> Los ajustes de la Etapa 2 (usuario en lugar de email, moneda por defecto USD, ver contraseña y placeholders) se publicaron como `0.2.1`.
+
+Detalle de todas las etapas en [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Licencia
 

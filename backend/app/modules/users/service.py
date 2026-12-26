@@ -40,8 +40,8 @@ def get_user_by_id(db: Session, user_id: uuid.UUID) -> User | None:
     return repository.get_user_by_id(db, user_id)
 
 
-def get_user_by_email(db: Session, email: str) -> User | None:
-    return repository.get_user_by_email(db, email)
+def get_user_by_username(db: Session, username: str) -> User | None:
+    return repository.get_user_by_username(db, username)
 
 
 def count_users(db: Session) -> int:
@@ -51,13 +51,13 @@ def count_users(db: Session) -> int:
 def create_user_with_profile(
     db: Session,
     *,
-    email: str,
+    username: str,
     password_hash: str,
     display_name: str,
     is_admin: bool,
 ) -> User:
-    """Crea usuario y perfil con valores por defecto (PEN, America/Lima)."""
-    user = User(email=email, password_hash=password_hash, is_admin=is_admin)
+    """Crea usuario y perfil con valores por defecto (USD, America/Lima)."""
+    user = User(username=username, password_hash=password_hash, is_admin=is_admin)
     user.profile = Profile(
         display_name=display_name,
         occupation=DEFAULT_OCCUPATION,
