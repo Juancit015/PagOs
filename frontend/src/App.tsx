@@ -1,3 +1,4 @@
+import logoPagOs from './assets/logo-pagos.png'
 import { useHealth } from './features/health/useHealth'
 
 const upcoming = [
@@ -14,8 +15,8 @@ function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <span className="text-xl font-bold tracking-tight text-emerald-700">PagOs</span>
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
+          <img src={logoPagOs} alt="PagOs" className="h-11 w-auto" />
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
             v0.1.0 · Etapa 1
           </span>
