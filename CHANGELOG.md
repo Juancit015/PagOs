@@ -13,6 +13,34 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.2.0] - 2026-12-26 — Etapa 2: Cuentas, sesión y perfil
+
+### Añadido
+
+- **Backend (FastAPI + PostgreSQL):**
+  - Módulos de dominio siguiendo `router → service → repository`: `auth` (registro, login, logout, sesión y cambio de contraseña), `users` (perfil y avatar), `meta` (monedas y oficios) y `settings` (`app_settings`).
+  - Seguridad base: contraseñas con Argon2id (`pwdlib`), sesión con JWT HS256 en cookie `HttpOnly`, `SameSite=Lax`, `Path=/` (nombre `pagos_session`, `Secure` configurable, 7 días por defecto).
+  - Registro con email normalizado sin distinguir mayúsculas (`CITEXT`), sin inicio de sesión automático; el primer usuario registrado es administrador y los siguientes no (con bloqueo transaccional para evitar carreras). Login con mensaje genérico ante credenciales inválidas y rate limit en memoria para login, registro y cambio de contraseña.
+  - Perfil editable: nombre visible (1–60), descripción (≤300), oficio de la lista de 16 con detalle obligatorio al elegir «Otro», moneda del catálogo, zona horaria IANA e idioma.
+  - Foto de perfil: carga JPEG/PNG/WebP de hasta 2 MB, validación por contenido real con Pillow, recorte cuadrado a 512×512, re-codificación a WebP sin metadatos, lectura por endpoint autenticado y borrado.
+  - Endpoints públicos `GET /api/v1/meta/currencies` y `GET /api/v1/meta/occupations`.
+  - Formato de error uniforme `{ "code", "message" }`, incluido el handler de validación (`422`) y los errores HTTP comunes.
+  - Migración Alembic `0001_accounts`: extensión `citext`, tablas `currencies` (seed PEN, USD, EUR), `users`, `profiles` y `app_settings` (con `ai.active_provider = null`).
+  - Pruebas de backend (30): seguridad de contraseñas y JWT, registro/login/logout, cambio de contraseña, rate limit, metadatos, perfil, validaciones, avatar y aislamiento entre usuarios; cada prueba corre en una transacción revertida al final.
+- **Frontend (React + TypeScript + Vite):**
+  - Cliente HTTP con cookies (`credentials: include`), manejo de errores (`ApiError`) y subida de archivos multipart.
+  - React Router con rutas públicas (`/login`, `/register`) y protegidas (`/`, `/profile`, `/about`); `AuthProvider` con TanStack Query, guards de sesión y layout autenticado con navegación, email y cierre de sesión.
+  - Pantallas de login y registro con React Hook Form + Zod, validación en cliente, confirmación de contraseña, errores del servidor y aviso de cuenta creada.
+  - Página de perfil: datos personales, selector de oficio con detalle para «Otro», moneda, zona horaria, idioma, contador de descripción, vista previa y carga/borrado de foto, y cambio de contraseña.
+  - Inicio con saludo personalizado, estado de la API, resumen del perfil y próximas etapas; página «Acerca de» con versión, licencia MIT, repositorio, stack y aviso sobre las respuestas de IA.
+  - Pruebas de UI (17) con Vitest + Testing Library y `fetch` simulado para login, registro, perfil, avatar, contraseña y rutas protegidas.
+- **Entorno y documentación:**
+  - Versión `0.2.0` en backend y frontend; `docker-compose.yml` sincroniza dependencias del frontend al iniciar; README, hoja de ruta, arquitectura y decisiones actualizados.
+
+### Decisiones
+
+- D-026 a D-029: rate limit en memoria por proceso; alta del primer admin con advisory lock y registro sin login automático; avatar re-codificado a WebP 512×512 servido por endpoint autenticado; frontend con React Router, TanStack Query y React Hook Form + Zod.
+
 ## [0.1.0] - 2026-12-25 — Etapa 1: Esqueleto, Docker Compose y CI
 
 ### Añadido

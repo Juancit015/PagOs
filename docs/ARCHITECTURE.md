@@ -87,7 +87,7 @@ Prefijo `/api/v1`. JSON en UTF-8. Fechas `YYYY-MM-DD`. Paginación `limit` (máx
 |---|---|
 | Salud | `GET /health` |
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`, `DELETE /auth/account` |
-| Perfil | `PATCH /profile`, `PUT /profile/avatar`, `DELETE /profile/avatar`, `GET /profile/avatar` (imagen) |
+| Perfil | `GET /profile`, `PATCH /profile`, `PUT /profile/avatar`, `DELETE /profile/avatar`, `GET /profile/avatar` (imagen) |
 | Meta | `GET /meta/currencies`, `GET /meta/occupations` |
 | Categorías | `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `DELETE /categories/{id}` |
 | Pagos | `GET /payments?from&to&category_id&q&limit&offset`, `POST /payments`, `GET /payments/{id}`, `PATCH /payments/{id}`, `DELETE /payments/{id}` |
@@ -170,10 +170,10 @@ erDiagram
 ## 6. Seguridad
 
 - **Contraseñas:** Argon2id; nunca se registran en logs ni se devuelven.
-- **Sesión:** JWT firmado (HS256) con `sub` (id de usuario), emitido como cookie `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` cuando se sirva por HTTPS, expiración 7 días. Logout borra la cookie. En desarrollo el frontend usa proxy de Vite hacia el backend para que la cookie sea del mismo origen.
+- **Sesión:** JWT firmado (HS256) con `sub` (id de usuario), emitido como cookie `HttpOnly` llamada `pagos_session`, `SameSite=Lax`, `Path=/`, `Secure` configurable (activar al servir por HTTPS), expiración 7 días. Logout borra la cookie. En desarrollo el frontend usa proxy de Vite hacia el backend para que la cookie sea del mismo origen. Implementado en la Etapa 2.
 - **CSRF:** con `SameSite=Lax` y API JSON (sin formularios cross-site) el riesgo es bajo; las peticiones de escritura exigirán `Content-Type: application/json` (salvo el upload multipart controlado). Si en el futuro se separa el dominio, añadir token CSRF.
 - **Autorización:** dependencia `get_current_user` en todos los endpoints protegidos; `require_admin` para configuración de IA. Todo recurso se busca con `user_id` incluido; si no aparece, 404.
-- **Rate limit:** en `POST /auth/login` y `POST /auth/register` (por IP y email), y límite de mensajes de IA por usuario (p. ej. 30/hora) para controlar costos.
+- **Rate limit:** en `POST /auth/login` y `POST /auth/register` (por IP y email), cambio de contraseña y límite de mensajes de IA por usuario (p. ej. 30/hora) para controlar costos. En la Etapa 2 es una ventana deslizante en memoria por proceso (5 intentos cada 5 minutos; D-026).
 - **Uploads:** tamaño máximo y tipo validado por contenido (no solo extensión). CSV: texto UTF-8/cp1252. XLSX: validar que sea ZIP/Office válido y leer solo primera hoja con `openpyxl(read_only=True)`. Avatar: verificar imagen real y re-codificar con Pillow. Nombres aleatorios; nunca usar el nombre original como ruta.
 - **IA:** la clave del proveedor se cifra con Fernet usando `PAGOS_ENCRYPTION_KEY` (variable de entorno, fuera de git). La clave nunca se registra en logs ni se devuelve; la API solo expone `has_key` y `api_key_hint` (últimos 4). El contenido de archivos y mensajes del usuario se trata como datos no confiables (ver `AI.md`).
 - **Secretos:** `.env` ignorado; `.env.example` documenta todas las variables sin valores reales.

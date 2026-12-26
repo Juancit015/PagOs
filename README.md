@@ -2,7 +2,7 @@
 
 Sistema web open source de gestión de ingresos personales para trabajadores independientes y pequeños emprendedores que cobran día a día.
 
-> **Estado:** Etapa 1 completada — esqueleto del monorepo, entorno Docker Compose, CI y verificación de extremo a extremo. Las funcionalidades de producto llegan en las etapas 2 a 7 (ver [hoja de ruta](docs/ROADMAP.md)).
+> **Estado:** Etapa 2 completada — cuentas, sesión y perfil (registro, login, perfil editable, foto de avatar, moneda y zona horaria). Siguiente: Etapa 3 (ingresos y dashboard). Ver [hoja de ruta](docs/ROADMAP.md).
 
 ## Qué es PagOs
 
@@ -33,13 +33,21 @@ cd PagOs
 docker compose up --build
 ```
 
-Abre **<http://localhost:5173>** y verás la página de bienvenida con el estado de la API y la base de datos.
+Abre **<http://localhost:5173>**. Si aún no hay sesión, te llevará a la pantalla de inicio de sesión.
+
+**Primer uso:**
+1. Entra en **Crear cuenta** (`/register`) y registra tu email y contraseña (mínimo 8 caracteres).
+2. Inicia sesión en `/login`. El registro no abre sesión automáticamente.
+3. Ve a **Perfil** para personalizar tu nombre, oficio, moneda, zona horaria y foto.
+4. Al terminar, pulsa **Salir**. Tu sesión se guarda en una cookie `HttpOnly` y tu contraseña con Argon2id; la foto se recorta a 512×512 y se guarda como WebP sin metadatos.
+
+El **primer usuario registrado** de la instalación es el administrador (podrá configurar la IA a partir de la Etapa 6; nunca ve datos financieros de otros usuarios).
 
 | Servicio | Dirección | Notas |
 |---|---|---|
 | Frontend (Vite) | <http://localhost:5173> | Proxy de `/api` hacia el backend |
 | Backend (FastAPI) | <http://localhost:8000> | Documentación interactiva en <http://localhost:8000/docs> |
-| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.1.0"}` |
+| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.2.0"}` |
 | PostgreSQL 17 | `localhost:5432` | Datos persistentes en el volumen `pagos_pgdata` |
 
 `docker compose` funciona sin `.env` gracias a valores por defecto. Si quieres personalizar algo, copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`). **Nunca subas `.env` a git.**
@@ -114,20 +122,31 @@ PagOs/
 ├─ .github/workflows/ci.yml   # CI: backend + frontend
 ├─ docs/                      # especificación, arquitectura, IA, roadmap y decisiones
 ├─ backend/
-│  ├─ alembic/                # migraciones (se llenan desde la Etapa 2)
+│  ├─ alembic/versions/       # migración 0001_accounts (monedas, usuarios, perfiles, ajustes)
 │  ├─ app/
-│  │  ├─ main.py              # fábrica de FastAPI y CORS
-│  │  ├─ api/                 # routers HTTP (health, y luego los módulos de dominio)
-│  │  └─ core/                # configuración y conexión a base de datos
-│  ├─ tests/                  # pruebas con pytest
+│  │  ├─ main.py              # fábrica de FastAPI, CORS y manejo de errores
+│  │  ├─ api/                 # /health y router raíz de la API v1
+│  │  ├─ core/                # config, db, errors, security (Argon2/JWT) y rate_limit
+│  │  ├─ modules/
+│  │  │  ├─ auth/             # registro, login, logout, me y cambio de contraseña
+│  │  │  ├─ users/            # perfil y avatar
+│  │  │  ├─ meta/             # monedas y oficios
+│  │  │  └─ settings/         # app_settings
+│  │  └─ models_registry.py   # registra todos los modelos para Alembic
+│  ├─ tests/                  # pytest: seguridad, auth, perfil, avatar y aislamiento
 │  ├─ Dockerfile
 │  └─ pyproject.toml
 ├─ frontend/
 │  ├─ src/
-│  │  ├─ App.tsx              # página de bienvenida
-│  │  ├─ features/health/     # hook de estado de la API
-│  │  ├─ shared/api/          # cliente HTTP base
-│  │  └─ test/                # configuración de Vitest
+│  │  ├─ App.tsx              # proveedores (Query, Router, Auth) y rutas
+│  │  ├─ app/                 # router, guards, layout, inicio
+│  │  ├─ features/
+│  │  │  ├─ auth/             # login, registro, sesión y API
+│  │  │  ├─ profile/          # perfil, avatar, cambio de contraseña
+│  │  │  ├─ about/            # acerca de PagOs
+│  │  │  └─ health/           # hook de estado de la API
+│  │  ├─ shared/              # cliente HTTP, tipos, UI, versión
+│  │  └─ test/                # configuración de Vitest y utilidades de prueba
 │  ├─ Dockerfile
 │  └─ package.json
 ├─ docker-compose.yml
@@ -137,7 +156,7 @@ PagOs/
 └─ README.md
 ```
 
-En la Etapa 1 el código de dominio vive en `backend/app/api/` y `frontend/src/features/`; a partir de la Etapa 2 los módulos del backend se organizan en `backend/app/modules/<modulo>/` siguiendo [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+El backend organiza cada dominio en `backend/app/modules/<modulo>/` con capas `router → service → repository` siguiendo [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). El frontend agrupa la UI por funcionalidad en `frontend/src/features/` y comparte cliente HTTP y componentes en `frontend/src/shared/`.
 
 ## Documentación
 
@@ -152,8 +171,8 @@ En la Etapa 1 el código de dominio vive en `backend/app/api/` y `frontend/src/f
 
 ## Stack
 
-- **Frontend:** React 19 + TypeScript + Vite 8, Tailwind CSS 4 (React Router, TanStack Query, Recharts y React Hook Form + Zod se añaden cuando se necesiten).
-- **Backend:** Python 3.13 con FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, gestionado con `uv`.
+- **Frontend:** React 19 + TypeScript + Vite 8, Tailwind CSS 4, React Router, TanStack Query, React Hook Form + Zod (Recharts se añadirá en la Etapa 4).
+- **Backend:** Python 3.13 con FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, gestionado con `uv`; Argon2id (`pwdlib`), PyJWT y Pillow.
 - **Base de datos:** PostgreSQL 17.
 - **Calidad:** ruff, mypy, pytest, oxlint, Vitest, GitHub Actions.
 - **Infra local:** Docker Compose (PostgreSQL + backend + frontend).
@@ -164,7 +183,7 @@ En la Etapa 1 el código de dominio vive en `backend/app/api/` y `frontend/src/f
 |---|---|---|---|
 | 0 | 0.0.1 | Planificación y decisiones (documentos) | ✅ |
 | 1 | 0.1.0 | Esqueleto del monorepo, Docker Compose y CI | ✅ |
-| 2 | 0.2.0 | Cuentas, sesión y perfil | Pendiente |
+| 2 | 0.2.0 | Cuentas, sesión y perfil | ✅ |
 | 3 | 0.3.0 | Pagos y dashboard | Pendiente |
 | 4 | 0.4.0 | Historial y estadísticas | Pendiente |
 | 5 | 0.5.0 | Importación CSV/XLSX con vista previa y confirmación | Pendiente |

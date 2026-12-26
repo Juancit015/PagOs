@@ -14,7 +14,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 class Base(DeclarativeBase):
-    """Clase base para los modelos SQLAlchemy (se poblará en la Etapa 2)."""
+    """Clase base para los modelos SQLAlchemy."""
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -22,5 +22,8 @@ def get_db() -> Generator[Session, None, None]:
     session = SessionLocal()
     try:
         yield session
+    except Exception:
+        session.rollback()
+        raise
     finally:
         session.close()

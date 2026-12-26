@@ -1,30 +1,36 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import App from './App'
-
-function mockFetch(implementation: () => Promise<Response>) {
-  vi.stubGlobal('fetch', vi.fn(implementation))
-}
+import { ANA_USER, errorResponse, jsonResponse, renderApp, routesMock } from './test/apiMock'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 describe('App', () => {
-  it('muestra la bienvenida y el estado de la API cuando responde correctamente', async () => {
-    mockFetch(async () =>
-      new Response(JSON.stringify({ status: 'ok', database: 'ok', version: '0.1.0' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    )
+  it('redirige a iniciar sesión cuando no hay sesión activa', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () =>
+        errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
+    })
 
-    render(<App />)
+    renderApp('/')
 
-    expect(screen.getByRole('heading', { name: 'Bienvenido a PagOs' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+  })
+
+  it('muestra la bienvenida y el estado de la API con sesión iniciada', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
+      'GET /api/v1/health': () =>
+        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.0' }),
+    })
+
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })).toBeInTheDocument()
     expect(await screen.findByText(/API conectada/)).toBeInTheDocument()
-    expect(screen.getByText(/versión 0\.1\.0/)).toBeInTheDocument()
+    expect(screen.getByText(/versión 0\.2\.0/)).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith(
       '/api/v1/health',
       expect.objectContaining({ credentials: 'include' }),
@@ -32,13 +38,36 @@ describe('App', () => {
   })
 
   it('informa cuando la API no está disponible', async () => {
-    mockFetch(async () => {
-      throw new TypeError('Failed to fetch')
+    routesMock({
+      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
+      'GET /api/v1/health': () => {
+        throw new TypeError('Failed to fetch')
+      },
     })
 
-    render(<App />)
+    renderApp('/')
 
     expect(await screen.findByText('API no disponible')).toBeInTheDocument()
     expect(screen.getByText(/No se pudo conectar con la API/)).toBeInTheDocument()
+  })
+
+  it('cierra la sesión y vuelve a iniciar sesión', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
+      'GET /api/v1/health': () =>
+        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.0' }),
+      'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
+    })
+
+    renderApp('/')
+
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
+
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/auth/logout',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    )
   })
 })

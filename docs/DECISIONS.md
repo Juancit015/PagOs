@@ -29,6 +29,10 @@ Cada decisión relevante queda aquí con su motivo. Si una decisión cambia, se 
 | D-023 | **Dependencias con `uv` (backend) y `npm` (frontend)** | Estándar actual, rápido y reproducible | 0 |
 | D-024 | **Versiones de la Etapa 1:** Python 3.13, Node 24 LTS, React 19, Vite 8, Tailwind CSS 4, `uv` 0.14. Lint del frontend con **oxlint** (sin ESLint/Prettier por ahora) | La plantilla oficial de Vite 8 usa oxlint (rápido, cero configuración); ESLint/Prettier se reevalúan si el código de UI lo pide | 1 |
 | D-025 | **`GET /api/v1/health` consulta la base con `SELECT 1`** y responde `503` si falla | Un healthcheck que no prueba la dependencia crítica da falsos positivos | 1 |
+| D-026 | **Rate limit en memoria por proceso** (ventana deslizante de 5 min; 5 intentos por IP y email en login/registro y 5 por usuario en cambio de contraseña; un login correcto limpia los contadores) | Suficiente para la instancia local de un solo worker; si se escala se reemplaza por un almacén compartido (p. ej. Redis) | 2 |
+| D-027 | **Primer usuario administrador con `pg_advisory_xact_lock`**; el registro no inicia sesión automáticamente y responde `201` con los datos públicos del usuario | Evita carreras entre registros concurrentes y mantiene explícito el inicio de sesión; el admin solo configura la IA y no accede a datos ajenos | 2 |
+| D-028 | **Avatar validado por contenido con Pillow**, recortado a 512×512 y re-codificado a WebP sin metadatos; se guarda como `avatars/<user_id>.webp` bajo `UPLOAD_DIR` y se sirve por `GET /profile/avatar` autenticado | Elimina metadatos y nombres maliciosos, reduce el peso y mantiene la foto privada del usuario | 2 |
+| D-029 | **Frontend con React Router, TanStack Query, React Hook Form + Zod y un contexto de sesión mínimo**; rutas públicas y protegidas con guards | Estado del servidor en caché, formularios validados en cliente (sin confiar en él para seguridad) y sin estado global innecesario | 2 |
 
 ## Cómo registrar una nueva decisión
 

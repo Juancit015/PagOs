@@ -35,7 +35,9 @@ Terminado cuando:
 
 ---
 
-## Etapa 2 — Cuentas, sesión y perfil
+## Etapa 2 — Cuentas, sesión y perfil ✅
+
+> Cerrada el 2026-12-26 (versión `0.2.0`). Incluye rate limit en memoria para login, registro y cambio de contraseña; primer usuario admin con bloqueo transaccional; avatar validado y re-codificado a WebP 512×512 servido por endpoint autenticado; frontend con React Router, TanStack Query y React Hook Form + Zod.
 
 **Objetivo:** un usuario puede registrarse, iniciar sesión, editar su perfil y sus datos quedan aislados.
 

@@ -26,6 +26,27 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://pagos:pagos@localhost:5432/pagos"
     frontend_origin: str = "http://localhost:5173"
 
+    # Sesión y seguridad
+    jwt_secret: str = "dev-only-cambia-este-secreto-en-tu-.env"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 10080
+    cookie_name: str = "pagos_session"
+    cookie_secure: bool = False
+
+    # Rate limit (en memoria, por proceso)
+    auth_rate_limit_window_seconds: int = 300
+    login_max_attempts: int = 5
+    register_max_attempts: int = 5
+    change_password_max_attempts: int = 5
+
+    # Archivos
+    upload_dir: str = "./uploads"
+    max_avatar_bytes: int = 2 * 1024 * 1024
+
+    # IA (se usará desde la Etapa 6)
+    ai_request_timeout_seconds: int = 60
+    pagos_encryption_key: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
