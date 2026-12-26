@@ -34,6 +34,7 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
   - Página de perfil: datos personales, selector de oficio con detalle para «Otro», moneda, zona horaria, idioma, contador de descripción, vista previa y carga/borrado de foto, y cambio de contraseña.
   - Inicio con saludo personalizado, estado de la API, resumen del perfil y próximas etapas; página «Acerca de» con versión, licencia MIT, repositorio, stack y aviso sobre las respuestas de IA.
   - Pruebas de UI (17) con Vitest + Testing Library y `fetch` simulado para login, registro, perfil, avatar, contraseña y rutas protegidas.
+  - Navegación lateral izquierda colapsable (con la preferencia guardada en el navegador) y créditos de autoría visibles: versión, licencia MIT y repositorio de GitHub.
 - **Entorno y documentación:**
   - Versión `0.2.0` en backend y frontend; `docker-compose.yml` sincroniza dependencias del frontend al iniciar; README, hoja de ruta, arquitectura y decisiones actualizados.
 

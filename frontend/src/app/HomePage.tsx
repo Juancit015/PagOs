@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
 
-import logoPagOs from '../assets/logo-pagos.png'
 import { useHealth } from '../features/health/useHealth'
 import { useAuth } from '../features/auth/useAuth'
-import { APP_VERSION } from '../shared/version'
 
 const upcoming = [
   {
@@ -138,13 +136,6 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
-
-      <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
-        <div className="flex items-center gap-2">
-          <img src={logoPagOs} alt="" aria-hidden="true" className="h-6 w-auto" />
-          <span>PagOs v{APP_VERSION}</span>
-        </div>
-      </div>
     </div>
   )
 }
