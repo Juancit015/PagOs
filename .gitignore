@@ -26,6 +26,9 @@ uploads/
 *.sqlite3
 pgdata/
 
+# Carpeta ajena a PagOs presente en este equipo
+/proinocuidad/
+
 # Editores / sistema
 .vscode/
 .idea/

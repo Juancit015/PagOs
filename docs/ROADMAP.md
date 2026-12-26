@@ -14,7 +14,9 @@ Terminado cuando: las decisiones de producto y técnicas están registradas y el
 
 ---
 
-## Etapa 1 — Esqueleto, Docker Compose y CI
+## Etapa 1 — Esqueleto, Docker Compose y CI ✅
+
+> Cerrada el 2026-12-25 (versión `0.1.0`). El lint del frontend usa `oxlint` en lugar de ESLint (ver D-024).
 
 **Objetivo:** que todo el mundo (y nosotros mismos) pueda levantar el proyecto y verificar calidad con un comando.
 

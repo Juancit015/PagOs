@@ -14,10 +14,10 @@
 | IA | SDK oficiales por proveedor + capa de adaptadores propia | Proveedor intercambiable |
 | Seguridad | Argon2id (`pwdlib`/`argon2-cffi`), PyJWT, `cryptography` (Fernet) | Estándares actuales |
 | Pruebas | pytest + httpx, Vitest + Testing Library, Playwright | Unitarias, integración y E2E |
-| Calidad | ruff, mypy, ESLint, Prettier, GitHub Actions | CI obligatoria |
+| Calidad | ruff, mypy, oxlint, Vitest, GitHub Actions | CI obligatoria |
 | Entorno | Docker Compose | Instalación local reproducible |
 
-Gestores: `uv` para Python, `npm` para Node (Node 22 LTS). Versiones exactas se fijan en la Etapa 1.
+Gestores: `uv` 0.14 para Python y `npm` para Node. Versiones fijadas en la Etapa 1 (D-024): Python 3.13, Node 24 LTS, React 19, Vite 8, Tailwind CSS 4, PostgreSQL 17.
 
 ## 2. Estructura del repositorio (objetivo)
 

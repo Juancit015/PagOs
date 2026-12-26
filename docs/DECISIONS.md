@@ -27,6 +27,8 @@ Cada decisión relevante queda aquí con su motivo. Si una decisión cambia, se 
 | D-021 | **Monolito modular** con módulos por dominio y capas router→service→repository | Evita espagueti y microservicios prematuros; fácil de testear y refactorizar | 0 |
 | D-022 | **Respuestas de IA sin streaming en v1** | Menos complejidad; la UI queda preparada para añadirlo | 0 |
 | D-023 | **Dependencias con `uv` (backend) y `npm` (frontend)** | Estándar actual, rápido y reproducible | 0 |
+| D-024 | **Versiones de la Etapa 1:** Python 3.13, Node 24 LTS, React 19, Vite 8, Tailwind CSS 4, `uv` 0.14. Lint del frontend con **oxlint** (sin ESLint/Prettier por ahora) | La plantilla oficial de Vite 8 usa oxlint (rápido, cero configuración); ESLint/Prettier se reevalúan si el código de UI lo pide | 1 |
+| D-025 | **`GET /api/v1/health` consulta la base con `SELECT 1`** y responde `503` si falla | Un healthcheck que no prueba la dependencia crítica da falsos positivos | 1 |
 
 ## Cómo registrar una nueva decisión
 
