@@ -98,6 +98,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Instalar dependencias
+        working-directory: frontend
+        run: npm ci
+
       - name: Limpiar stack previo
         run: docker compose -p pagos-e2e down -v --remove-orphans || true
 
@@ -116,10 +120,6 @@ jobs:
           docker compose -p pagos-e2e logs --no-color
           exit 1
 
-      - name: Instalar dependencias
-        working-directory: frontend
-        run: npm ci
-
       - name: Instalar Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
@@ -134,7 +134,7 @@ jobs:
 
       - name: Guardar reporte Playwright
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: playwright-report
           path: |
