@@ -28,7 +28,7 @@ export default function DashboardPage() {
             Tu mes en un vistazo
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-            Hola, {profile.display_name}
+            Hola, {profile.display_name} 👋
           </h1>
           {data && (
             <p className="mt-1 text-sm capitalize text-slate-600">{monthLabel(data.month)}</p>
@@ -144,13 +144,10 @@ export default function DashboardPage() {
             </div>
 
             {data.recent_payments.length === 0 ? (
-              <div className="mt-4 flex flex-col items-start gap-3 rounded-xl border border-dashed border-slate-300 p-5">
+              <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-5">
                 <p className="text-sm text-slate-600">
                   Aún no has registrado ingresos este mes.
                 </p>
-                <Link to="/payments?nuevo=1" className={primaryButtonClass}>
-                  Registrar ingreso
-                </Link>
               </div>
             ) : (
               <ul className="mt-3 divide-y divide-slate-100">

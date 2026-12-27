@@ -61,7 +61,7 @@ Terminado cuando:
 
 ## Etapa 3 — Ingresos, categorías y dashboard ✅
 
-> Cerrada el 2026-12-26 (versión `0.3.0`). La interfaz usa «Ingresos» aunque las rutas y la API conserven `payments` (D-001, D-035); incluye migración `0003_categories_payments`, pruebas backend (61), frontend (43) y E2E con Playwright en CI.
+> Cerrada el 2026-12-26 (versión `0.3.0`). La interfaz usa «Ingresos» aunque las rutas y la API conserven `payments` (D-001, D-035); incluye migración `0003_categories_payments`, pruebas backend (61), frontend (46) y E2E con Playwright en CI. Ajustes de interfaz publicados con `0.3.1`: favicon en el menú colapsado, foto de perfil en la barra lateral, una acción principal por pantalla y saludo con emoji (D-036).
 
 **Objetivo:** el corazón del producto: registrar ingresos y verlos reflejados.
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -123,6 +123,8 @@ describe('Perfil', () => {
     renderApp('/profile')
 
     await screen.findByRole('heading', { name: 'Tu perfil' })
+    const sidebar = screen.getByRole('complementary', { name: 'Menú lateral' })
+    expect(within(sidebar).getByText('A')).toBeInTheDocument()
     const input = screen.getByLabelText('Elegir foto') as HTMLInputElement
 
     const invalidFile = new File(['hola'], 'nota.txt', { type: 'text/plain' })
@@ -139,6 +141,12 @@ describe('Perfil', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Subir foto' }))
 
     expect(await screen.findByText('Foto de perfil actualizada.')).toBeInTheDocument()
+    const sidebarAvatar = within(sidebar).getByRole('img', { name: 'Ana Pérez' })
+    expect(sidebarAvatar).toHaveAttribute(
+      'src',
+      '/api/v1/profile/avatar?v=2026-12-26T14%3A00%3A00Z',
+    )
+    expect(within(sidebar).queryByText('A')).not.toBeInTheDocument()
     const uploadCall = findCall('/profile/avatar', 'PUT')
     if (!uploadCall) throw new Error('No se encontró la petición PUT /profile/avatar')
     const init = uploadCall[1] as RequestInit
@@ -158,6 +166,12 @@ describe('Perfil', () => {
         screen.queryByRole('button', { name: 'Quitar foto' }),
       ).not.toBeInTheDocument(),
     )
+    await waitFor(() =>
+      expect(
+        within(sidebar).queryByRole('img', { name: 'Ana Pérez' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(within(sidebar).getByText('A')).toBeInTheDocument()
   })
 
   it('cambia la contraseña validando la confirmación', async () => {

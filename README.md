@@ -2,7 +2,7 @@
 
 Sistema web open source de gestión de ingresos personales para trabajadores independientes y pequeños emprendedores que cobran día a día.
 
-> **Estado:** Etapa 3 completada — ingresos, categorías y dashboard. Versión `0.3.0` con registro de ingresos, lista paginada con edición y borrado confirmado, categorías del sistema y propias, dashboard mensual con promedio y proyección estimada, y pruebas E2E con Playwright en CI. Siguiente: Etapa 4 (historial y estadísticas). Ver [hoja de ruta](docs/ROADMAP.md).
+> **Estado:** Etapa 3 completada — ingresos, categorías y dashboard. Versión `0.3.1` con registro de ingresos, lista paginada con edición y borrado confirmado, categorías del sistema y propias, dashboard mensual con promedio y proyección estimada, y ajustes de interfaz (favicon en el menú colapsado, foto de perfil en la barra lateral, una acción principal por pantalla y saludo con emoji); pruebas E2E con Playwright en CI. Siguiente: Etapa 4 (historial y estadísticas). Ver [hoja de ruta](docs/ROADMAP.md).
 
 ## Qué es PagOs
 
@@ -10,12 +10,13 @@ PagOs permite registrar los ingresos que recibes cada día, ver un dashboard con
 
 La app habla siempre de **ingresos** en su interfaz; "PagOs" queda como marca del producto.
 
-## Funcionalidades disponibles (versión 0.3.0)
+## Funcionalidades disponibles (versión 0.3.1)
 
 - **Cuentas y perfil:** registro con nombre de usuario, sesión con cookie `HttpOnly`, perfil editable con oficio, moneda (`USD` por defecto), zona horaria, foto de avatar y cambio de contraseña.
 - **Dashboard (`/`):** ingresos del mes, cantidad de ingresos, promedio diario, proyección mensual etiquetada como estimación, actividad reciente, estado vacío y aviso cuando hay ingresos en otra moneda.
 - **Ingresos (`/payments`):** registro rápido con monto, fecha local, descripción opcional y categoría; lista paginada de 20 por página; edición; eliminación con confirmación en línea; y panel desplegable de **categorías** con seis categorías del sistema y categorías propias (crear, renombrar, eliminar o desactivar si tienen ingresos).
 - **Cálculo en el servidor:** montos en céntimos enteros y métricas con aritmética entera y redondeo half-up para evitar errores de coma flotante.
+- **Interfaz:** menú lateral colapsado con el favicon oficial de PagOs, foto de perfil en la barra lateral junto a «Salir» (con la inicial como respaldo), una única acción principal «Registrar ingreso» en Inicio e Ingresos —conservando el panel de «Categorías»— y saludo con emoji en el dashboard.
 
 ## Alcance de la v1 (resumen)
 
@@ -55,7 +56,7 @@ El **primer usuario registrado** de la instalación es el administrador (podrá 
 |---|---|---|
 | Frontend (Vite) | <http://localhost:5173> | Proxy de `/api` hacia el backend |
 | Backend (FastAPI) | <http://localhost:8000> | Documentación interactiva en <http://localhost:8000/docs> |
-| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.3.0"}` |
+| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.3.1"}` |
 | PostgreSQL 17 | `localhost:5432` | Datos persistentes en el volumen `pagos_pgdata` |
 
 `docker compose` funciona sin `.env` gracias a valores por defecto. Si quieres personalizar algo, copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`). **Nunca subas `.env` a git.**

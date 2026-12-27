@@ -1,10 +1,13 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { APP_VERSION } from './shared/version'
 import {
+  ANA_PROFILE,
+  ANA_USER,
   dashboardRoutes,
   errorResponse,
+  jsonResponse,
   paymentsRoutes,
   renderApp,
   routesMock,
@@ -43,7 +46,9 @@ describe('App', () => {
 
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' }),
+    ).toBeInTheDocument()
     expect(await screen.findByText(/Ingresos del mes/i)).toBeInTheDocument()
     expect(await screen.findByText('diciembre de 2026')).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith(
@@ -57,7 +62,7 @@ describe('App', () => {
 
     renderApp('/')
 
-    await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' })
     const nav = screen.getByRole('navigation', { name: 'Módulos' })
     expect(nav).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
@@ -69,8 +74,62 @@ describe('App', () => {
     expect(screen.queryByRole('link', { name: /github/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/github\.com/i)).not.toBeInTheDocument()
 
+    const sidebar = screen.getByRole('complementary', { name: 'Menú lateral' })
+    expect(sidebar.querySelector('img[src="/favicon-32x32.png"]')).toBeNull()
+    expect(within(sidebar).getByText('A')).toBeInTheDocument()
+    expect(within(sidebar).queryByRole('img', { name: 'Ana Pérez' })).not.toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar menú lateral' }))
     expect(screen.getByRole('button', { name: 'Abrir menú lateral' })).toBeInTheDocument()
+    const favicon = sidebar.querySelector('img[src="/favicon-32x32.png"]')
+    expect(favicon).toHaveAttribute('alt', 'PagOs')
+    expect(within(sidebar).queryByText('P')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú lateral' }))
+    expect(sidebar.querySelector('img[src="/favicon-32x32.png"]')).toBeNull()
+  })
+
+  it('muestra la foto de perfil en la barra lateral con la versión del perfil', async () => {
+    const profile = {
+      ...ANA_PROFILE,
+      has_avatar: true,
+      updated_at: '2026-12-26T14:00:00Z',
+    }
+    routesMock(
+      dashboardRoutes({
+        'GET /api/v1/auth/me': () => jsonResponse({ ...ANA_USER, profile }),
+      }),
+    )
+
+    renderApp('/')
+
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' })
+    const sidebar = screen.getByRole('complementary', { name: 'Menú lateral' })
+    const avatar = within(sidebar).getByRole('img', { name: 'Ana Pérez' })
+    expect(avatar).toHaveAttribute('src', '/api/v1/profile/avatar?v=2026-12-26T14%3A00%3A00Z')
+    expect(within(sidebar).queryByText('A')).not.toBeInTheDocument()
+  })
+
+  it('usa la inicial como respaldo si la foto de perfil falla al cargar', async () => {
+    const profile = {
+      ...ANA_PROFILE,
+      has_avatar: true,
+      updated_at: '2026-12-26T14:00:00Z',
+    }
+    routesMock(
+      dashboardRoutes({
+        'GET /api/v1/auth/me': () => jsonResponse({ ...ANA_USER, profile }),
+      }),
+    )
+
+    renderApp('/')
+
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' })
+    const sidebar = screen.getByRole('complementary', { name: 'Menú lateral' })
+    fireEvent.error(within(sidebar).getByRole('img', { name: 'Ana Pérez' }))
+
+    expect(within(sidebar).queryByRole('img', { name: 'Ana Pérez' })).not.toBeInTheDocument()
+    expect(within(sidebar).getByText('A')).toBeInTheDocument()
   })
 
   it('cierra la sesión y vuelve a iniciar sesión', async () => {
@@ -82,7 +141,7 @@ describe('App', () => {
 
     renderApp('/')
 
-    await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' })
     fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
 
     await waitFor(() =>
@@ -99,7 +158,7 @@ describe('App', () => {
 
     renderApp('/')
 
-    await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' })
     fireEvent.click(screen.getByRole('link', { name: 'Ingresos' }))
 
     expect(await screen.findByRole('heading', { name: 'Ingresos' })).toBeInTheDocument()

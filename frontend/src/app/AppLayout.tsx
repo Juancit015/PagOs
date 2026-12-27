@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import logoPagOs from '../assets/logo-pagos.png'
 import { useAuth } from '../features/auth/useAuth'
+import { avatarUrl } from '../features/profile/api'
 import { APP_VERSION } from '../shared/version'
 import {
   ChevronLeftIcon,
@@ -87,9 +88,13 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(readCollapsedPreference)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
 
   const profile = user?.profile
+  const displayName = profile?.display_name ?? 'Usuario'
   const initials = (profile?.display_name ?? user?.username ?? 'U').trim().slice(0, 1).toUpperCase()
+  const avatarSrc = profile?.has_avatar ? avatarUrl(profile) : null
+  const showAvatar = avatarSrc !== null && avatarSrc !== failedAvatarUrl
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -149,12 +154,7 @@ export default function AppLayout() {
               className={`h-9 w-auto ${collapsed ? 'md:hidden' : ''}`}
             />
             {collapsed && (
-              <span
-                aria-hidden="true"
-                className="hidden h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-lg font-bold text-white md:flex"
-              >
-                P
-              </span>
+              <img src="/favicon-32x32.png" alt="PagOs" className="hidden h-10 w-10 md:block" />
             )}
           </div>
 
@@ -216,16 +216,23 @@ export default function AppLayout() {
               collapsed ? 'md:flex-col md:gap-0 md:bg-transparent md:p-0' : ''
             }`}
           >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700"
-            >
-              {initials}
-            </span>
+            {showAvatar && avatarSrc ? (
+              <img
+                src={avatarSrc}
+                alt={displayName}
+                onError={() => setFailedAvatarUrl(avatarSrc)}
+                className="h-9 w-9 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700"
+              >
+                {initials}
+              </span>
+            )}
             <div className={`min-w-0 flex-1 ${collapsed ? 'md:hidden' : ''}`}>
-              <p className="truncate text-sm font-semibold text-slate-900">
-                {profile?.display_name ?? 'Usuario'}
-              </p>
+              <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
               <p className="truncate text-xs text-slate-500">@{user?.username}</p>
             </div>
           </div>

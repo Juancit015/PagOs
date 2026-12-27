@@ -13,6 +13,16 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.3.1] - 2026-12-27 — Ajustes de interfaz: marca, foto de perfil y acciones claras
+
+### Cambiado
+
+- **Menú lateral colapsado:** muestra el favicon oficial de PagOs (`/favicon-32x32.png`) en lugar de la letra «P»; el control «Abrir menú lateral» y el logotipo completo al expandir se conservan (D-036).
+- **Foto de perfil en la barra lateral:** el bloque de usuario junto a «Salir» muestra la foto de perfil cuando `has_avatar` es verdadero, usando la URL autenticada versionada por `updated_at`; si no hay foto o falla la carga, muestra la inicial como respaldo. Se actualiza al subir o quitar la foto desde Perfil sin recargar la página (D-036).
+- **Una acción principal por pantalla:** Inicio conserva un único enlace «Registrar ingreso» en el encabezado y su estado vacío de actividad reciente deja de repetirlo; Ingresos conserva un único botón «Registrar ingreso» en el encabezado y su estado vacío deja de repetirlo, manteniendo el botón «Categorías» y su panel desplegable (D-036).
+- **Saludo del dashboard:** muestra `Hola, {nombre} 👋`.
+- Versión `0.3.1` en backend, frontend, health y documentación; pruebas de UI, backend de salud y E2E actualizadas. Sin cambios de API, esquema ni migraciones.
+
 ## [0.3.0] - 2026-12-26 — Etapa 3: Ingresos, categorías y dashboard
 
 ### Añadido

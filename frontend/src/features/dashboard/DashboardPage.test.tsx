@@ -23,7 +23,9 @@ describe('Dashboard', () => {
 
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' }),
+    ).toBeInTheDocument()
     expect(await screen.findByText('diciembre de 2026')).toBeInTheDocument()
 
     const summary = screen.getByRole('region', { name: 'Resumen del mes' })
@@ -51,11 +53,13 @@ describe('Dashboard', () => {
       'href',
       '/payments',
     )
+    expect(
+      within(recent).queryByRole('link', { name: 'Registrar ingreso' }),
+    ).not.toBeInTheDocument()
 
-    expect(screen.getByRole('link', { name: 'Registrar ingreso' })).toHaveAttribute(
-      'href',
-      '/payments?nuevo=1',
-    )
+    const registerLinks = screen.getAllByRole('link', { name: 'Registrar ingreso' })
+    expect(registerLinks).toHaveLength(1)
+    expect(registerLinks[0]).toHaveAttribute('href', '/payments?nuevo=1')
     expect(DASHBOARD_SUMMARY.projection_cents).toBe(248000)
   })
 
@@ -87,7 +91,7 @@ describe('Dashboard', () => {
     expect(within(summary).getByText('—')).toBeInTheDocument()
   })
 
-  it('muestra el estado vacío con CTA a registrar ingreso', async () => {
+  it('muestra el estado vacío sin repetir el CTA del encabezado', async () => {
     routesMock(
       dashboardRoutes({
         'GET /api/v1/dashboard/summary': () =>
@@ -108,10 +112,16 @@ describe('Dashboard', () => {
     expect(
       within(recent).getByText('Aún no has registrado ingresos este mes.'),
     ).toBeInTheDocument()
-    expect(within(recent).getByRole('link', { name: 'Registrar ingreso' })).toHaveAttribute(
-      'href',
-      '/payments?nuevo=1',
-    )
+    expect(
+      within(recent).queryByRole('link', { name: 'Registrar ingreso' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(recent).queryByRole('button', { name: 'Registrar ingreso' }),
+    ).not.toBeInTheDocument()
+
+    const registerLinks = screen.getAllByRole('link', { name: 'Registrar ingreso' })
+    expect(registerLinks).toHaveLength(1)
+    expect(registerLinks[0]).toHaveAttribute('href', '/payments?nuevo=1')
   })
 
   it('avisa cuando hay ingresos en otra moneda', async () => {

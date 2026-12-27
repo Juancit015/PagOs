@@ -53,7 +53,9 @@ describe('Inicio de sesión', () => {
     fireEvent.change(passwordInput, { target: { value: 'ClaveSegura123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' }),
+    ).toBeInTheDocument()
     const call = findCall('/auth/login', 'POST')
     expect(call).toBeTruthy()
     const init = call?.[1] as RequestInit

@@ -276,7 +276,7 @@ export default function PaymentsPage() {
         )}
 
         {data && items.length === 0 && (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-slate-300 p-6">
+          <div className="rounded-xl border border-dashed border-slate-300 p-6">
             <p className="font-medium text-slate-900">
               {offset > 0 ? 'No hay más ingresos en esta página.' : 'Aún no tienes ingresos.'}
             </p>
@@ -285,11 +285,6 @@ export default function PaymentsPage() {
                 ? 'Vuelve a la página anterior para ver tus ingresos registrados.'
                 : 'Registra tu primer cobro para empezar a ver tu mes en el dashboard.'}
             </p>
-            {offset === 0 && (
-              <button type="button" className={primaryButtonClass} onClick={openCreate}>
-                Registrar ingreso
-              </button>
-            )}
           </div>
         )}
 

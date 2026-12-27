@@ -25,14 +25,25 @@ test('registro, dashboard vacío, alta de ingreso y dashboard actualizado', asyn
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Ingresar' }).click()
 
-  await expect(page.getByRole('heading', { name: `Hola, ${displayName}` })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: `Hola, ${displayName} 👋` }),
+  ).toBeVisible()
   const recentEmpty = page.getByRole('region', { name: 'Actividad reciente' })
   await expect(
     recentEmpty.getByText('Aún no has registrado ingresos este mes.'),
   ).toBeVisible()
+  await expect(
+    recentEmpty.getByRole('link', { name: 'Registrar ingreso' }),
+  ).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Registrar ingreso' }).first().click()
+  const registerLink = page.getByRole('link', { name: 'Registrar ingreso' })
+  await expect(registerLink).toHaveCount(1)
+  await registerLink.click()
   await expect(page).toHaveURL(/\/payments$/)
+  await expect(
+    page.getByRole('button', { name: 'Registrar ingreso' }),
+  ).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Categorías' })).toBeVisible()
   const form = page.getByRole('region', { name: 'Nuevo ingreso' })
   await expect(form).toBeVisible()
   await form.getByLabel(/Monto/).fill('150.50')
@@ -49,7 +60,9 @@ test('registro, dashboard vacío, alta de ingreso y dashboard actualizado', asyn
   )
 
   await page.getByRole('link', { name: 'Inicio' }).click()
-  await expect(page.getByRole('heading', { name: `Hola, ${displayName}` })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: `Hola, ${displayName} 👋` }),
+  ).toBeVisible()
   const summary = page.getByRole('region', { name: 'Resumen del mes' })
   await expect(summary).toContainText('150.50')
   const recent = page.getByRole('region', { name: 'Actividad reciente' })

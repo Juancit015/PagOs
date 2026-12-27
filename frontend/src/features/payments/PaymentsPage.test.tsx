@@ -314,6 +314,36 @@ describe('Página de ingresos', () => {
     expect(screen.queryByText('Ingreso 21')).not.toBeInTheDocument()
   })
 
+  it('muestra un único «Registrar ingreso» vacío y mantiene el panel de categorías', async () => {
+    routesMock(
+      paymentsRoutes({
+        'GET /api/v1/payments': () => jsonResponse(paymentList([])),
+      }),
+    )
+
+    renderApp('/payments')
+
+    await screen.findByRole('heading', { name: 'Ingresos' })
+    expect(await screen.findByText('Aún no tienes ingresos.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Registra tu primer cobro para empezar a ver tu mes en el dashboard.'),
+    ).toBeInTheDocument()
+
+    const registerButtons = screen.getAllByRole('button', { name: 'Registrar ingreso' })
+    expect(registerButtons).toHaveLength(1)
+    fireEvent.click(registerButtons[0])
+    expect(await screen.findByRole('region', { name: 'Nuevo ingreso' })).toBeInTheDocument()
+
+    const categoriesButton = screen.getByRole('button', { name: 'Categorías' })
+    expect(categoriesButton).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(categoriesButton)
+    expect(categoriesButton).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('region', { name: 'Categorías' })).toBeInTheDocument()
+    fireEvent.click(categoriesButton)
+    expect(categoriesButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('region', { name: 'Categorías' })).not.toBeInTheDocument()
+  })
+
   it('avisa cuando hay ingresos en otra moneda', async () => {
     routesMock(
       paymentsRoutes({
