@@ -12,6 +12,7 @@ import {
   InfoIcon,
   LogoutIcon,
   MenuIcon,
+  PaymentsIcon,
   UserIcon,
 } from './icons'
 
@@ -27,6 +28,11 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio', icon: <HomeIcon className="h-5 w-5 shrink-0" />, end: true },
+  {
+    to: '/payments',
+    label: 'Ingresos',
+    icon: <PaymentsIcon className="h-5 w-5 shrink-0" />,
+  },
   { to: '/profile', label: 'Perfil', icon: <UserIcon className="h-5 w-5 shrink-0" /> },
   { to: '/about', label: 'Acerca de', icon: <InfoIcon className="h-5 w-5 shrink-0" /> },
 ]

@@ -13,6 +13,27 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.3.0] - 2026-12-26 — Etapa 3: Ingresos, categorías y dashboard
+
+### Añadido
+
+- **Categorías:** módulo `categories` con seis categorías del sistema (seed con UUID fijos) y categorías propias por usuario. Listado con `include_inactive` y `payment_count`, creación, renombrado y eliminación; las categorías con ingresos se desactivan en lugar de borrarse y las del sistema no se pueden modificar (D-032).
+- **Ingresos:** módulo `payments` con monto en céntimos enteros (`amount_cents` de 1 a 99 999 999 999), fecha local no futura según la zona horaria del perfil, descripción opcional de hasta 200 caracteres, categoría opcional, moneda tomada del perfil al crear y origen `manual`/`import`; listado paginado por la moneda actual con `total` y `other_currency_count`, edición parcial y borrado definitivo (D-033). `import_id` queda sin FK hasta la Etapa 5.
+- **Migración `0003_categories_payments`:** crea `categories` y `payments`, sus índices y el seed de categorías del sistema; reversible con `downgrade`.
+- **Dashboard:** `GET /api/v1/dashboard/summary?month=YYYY-MM` calcula en el servidor con aritmética entera y redondeo half-up los ingresos del mes, la cantidad de ingresos, el promedio diario, la proyección mensual (solo como estimación en el mes en curso; `null` fuera de él), la actividad reciente (hasta 5 ingresos) y el aviso de ingresos en otra moneda (D-034).
+- **Frontend — dashboard (`/`):** saludo personalizado, mes, tarjetas de resumen, proyección con insignia «Estimación» y nota aclaratoria, actividad reciente, estado vacío con llamada a la acción, aviso de otra moneda, estados de carga y error con reintento y botón «Registrar ingreso».
+- **Frontend — ingresos (`/payments`):** formulario rápido con React Hook Form + Zod (monto, fecha por defecto en la zona del perfil, descripción y categoría), lista responsiva paginada de 20 en 20, edición en línea, eliminación con confirmación, aviso de otra moneda y apertura automática del formulario con `?nuevo=1`. Las mutaciones invalidan `['payments']`, `['dashboard']` y `['categories']` para actualizar el dashboard sin recargar.
+- **Frontend — categorías:** panel desplegable dentro de `/payments` para crear, renombrar, eliminar o desactivar categorías propias, con `payment_count` y las categorías del sistema en solo lectura (D-035).
+- **Formato y pruebas:** utilidades `shared/format.ts` para dinero en céntimos y fechas locales, pruebas nuevas de dashboard, ingresos, categorías y formatos (frontend 43 pruebas; backend 61 pruebas).
+- **E2E y CI:** `@playwright/test` como dependencia de desarrollo, `playwright.config.ts`, flujo `frontend/e2e/etapa-3.spec.ts` (registro → login → dashboard vacío → registrar ingreso → dashboard actualizado) y job `e2e` en GitHub Actions con Docker Compose limpio. El comando local queda documentado en el README.
+
+### Cambiado
+
+- **Navegación:** el menú lateral muestra Inicio, Ingresos, Perfil y Acerca de; «Inicio» apunta al dashboard real y se retiran la página de bienvenida y el hook de estado de salud del frontend.
+- **UI:** la interfaz habla siempre de «Ingresos» y «Registrar ingreso» (D-001), aunque las rutas y la API conserven `payments`.
+- Decisiones D-032 a D-035 registradas en `docs/DECISIONS.md`; `README.md`, `docs/ROADMAP.md` y `docs/ARCHITECTURE.md` actualizados.
+- Versión `0.3.0` en backend, frontend, health y documentación.
+
 ## [0.2.1] - 2026-12-26 — Ajustes de la Etapa 2: usuario, USD y acceso
 
 ### Cambiado

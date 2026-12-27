@@ -165,6 +165,7 @@ erDiagram
 - UUID como PK en entidades de negocio (evita enumeración); `BIGSERIAL` solo en tablas hijas de mensajes/filas.
 - Sin *soft delete* en v1: los pagos se borran definitivamente. Las importaciones guardan el snapshot de filas.
 - La pertenencia de una categoría se valida en el servicio (categoría del sistema o del mismo usuario).
+- `payments.import_id` se crea como `UUID NULL` **sin FK** en la Etapa 3; la FK hacia `imports` se añadirá en la Etapa 5 junto con esa tabla (D-033).
 - Las consultas de agregación siempre filtran por `user_id` y `currency_code` y usan `paid_on`.
 
 ## 6. Seguridad
@@ -197,8 +198,8 @@ Variables de entorno previstas (`.env.example` en Etapa 1): `POSTGRES_*`, `DATAB
 | Importación | pytest + archivos fixture | CSV/XLSX válidos, encabezados alternativos, fechas y montos ambiguos, errores, duplicados, confirmación idempotente |
 | Agente IA | pytest con proveedor falso | Bucle de herramientas, propuestas sin escritura, confirmación/cancelación, expiración, errores del proveedor |
 | Frontend | Vitest + Testing Library | Formularios críticos, estados, componentes de confirmación |
-| E2E | Playwright | Registro → pago → dashboard; importación → vista previa → confirmar; chat → propuesta → confirmar |
-| CI | GitHub Actions | Lint + tipos + tests + build en cada push y pull request |
+| E2E | Playwright (`frontend/e2e/`) | Registro → ingreso → dashboard (implementado en la Etapa 3); importación → vista previa → confirmar; chat → propuesta → confirmar |
+| CI | GitHub Actions | Backend (lint + tipos + tests), frontend (lint + tipos + tests + build) y E2E con Docker Compose limpio en cada push y pull request |
 
 Los tests de integración usan una base PostgreSQL de prueba (contenedor de servicio en CI) para no falsear comportamiento con SQLite.
 

@@ -5,7 +5,14 @@ import { vi } from 'vitest'
 
 import { AppRoutes } from '../app/router'
 import { AuthProvider } from '../features/auth/AuthProvider'
-import type { Me, Profile } from '../shared/types'
+import type {
+  Category,
+  DashboardSummary,
+  Me,
+  Payment,
+  PaymentListResponse,
+  Profile,
+} from '../shared/types'
 
 export interface MockRequest {
   method: string
@@ -123,6 +130,167 @@ export function profileRoutes(overrides: Record<string, MockHandler> = {}) {
     'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
     'GET /api/v1/meta/currencies': () => jsonResponse(CURRENCIES),
     'GET /api/v1/meta/occupations': () => jsonResponse(OCCUPATIONS),
+    ...overrides,
+  }
+}
+
+export const SYSTEM_CATEGORIES: Category[] = [
+  {
+    id: 'a0000000-0000-5000-8000-000000000001',
+    name: 'Jornal / trabajo diario',
+    is_system: true,
+    is_active: true,
+    payment_count: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'a0000000-0000-5000-8000-000000000002',
+    name: 'Servicios',
+    is_system: true,
+    is_active: true,
+    payment_count: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'a0000000-0000-5000-8000-000000000003',
+    name: 'Ventas',
+    is_system: true,
+    is_active: true,
+    payment_count: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'a0000000-0000-5000-8000-000000000004',
+    name: 'Propinas',
+    is_system: true,
+    is_active: true,
+    payment_count: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'a0000000-0000-5000-8000-000000000005',
+    name: 'Comisiones',
+    is_system: true,
+    is_active: true,
+    payment_count: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'a0000000-0000-5000-8000-000000000006',
+    name: 'Otros',
+    is_system: true,
+    is_active: true,
+    payment_count: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+]
+
+export const OWN_CATEGORIES: Category[] = [
+  {
+    id: 'b0000000-0000-5000-8000-000000000001',
+    name: 'Alquiler de equipo',
+    is_system: false,
+    is_active: true,
+    payment_count: 2,
+    created_at: '2026-02-01T00:00:00Z',
+    updated_at: '2026-02-01T00:00:00Z',
+  },
+  {
+    id: 'b0000000-0000-5000-8000-000000000002',
+    name: 'Cursos',
+    is_system: false,
+    is_active: false,
+    payment_count: 1,
+    created_at: '2026-03-01T00:00:00Z',
+    updated_at: '2026-03-01T00:00:00Z',
+  },
+]
+
+export const CATEGORIES: Category[] = [...SYSTEM_CATEGORIES, ...OWN_CATEGORIES]
+
+export const JORNAL_CATEGORY: Category = SYSTEM_CATEGORIES[0]
+
+export const PAYMENT_ONE: Payment = {
+  id: 'c0000000-0000-4000-8000-000000000001',
+  amount_cents: 12500,
+  currency_code: 'USD',
+  paid_on: '2026-12-20',
+  description: 'Jornal de obra',
+  category: {
+    id: JORNAL_CATEGORY.id,
+    name: JORNAL_CATEGORY.name,
+    is_active: true,
+  },
+  source: 'manual',
+  created_at: '2026-12-20T15:00:00Z',
+  updated_at: '2026-12-20T15:00:00Z',
+}
+
+export const PAYMENT_TWO: Payment = {
+  id: 'c0000000-0000-4000-8000-000000000002',
+  amount_cents: 7500,
+  currency_code: 'USD',
+  paid_on: '2026-12-18',
+  description: null,
+  category: {
+    id: 'a0000000-0000-5000-8000-000000000002',
+    name: 'Servicios',
+    is_active: true,
+  },
+  source: 'manual',
+  created_at: '2026-12-18T14:00:00Z',
+  updated_at: '2026-12-18T14:00:00Z',
+}
+
+export const PAYMENTS_RESPONSE: PaymentListResponse = {
+  items: [PAYMENT_ONE, PAYMENT_TWO],
+  total: 2,
+  limit: 20,
+  offset: 0,
+  currency_code: 'USD',
+  other_currency_count: 0,
+}
+
+export const DASHBOARD_SUMMARY: DashboardSummary = {
+  month: '2026-12',
+  currency_code: 'USD',
+  income_cents: 200000,
+  payment_count: 2,
+  elapsed_days: 25,
+  days_in_month: 31,
+  average_daily_cents: 8000,
+  projection_cents: 248000,
+  is_current_month: true,
+  recent_payments: [PAYMENT_ONE, PAYMENT_TWO],
+  other_currency_count: 0,
+}
+
+export function dashboardRoutes(overrides: Record<string, MockHandler> = {}) {
+  return {
+    'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
+    'GET /api/v1/dashboard/summary': () => jsonResponse(DASHBOARD_SUMMARY),
+    ...overrides,
+  }
+}
+
+export function paymentsRoutes(overrides: Record<string, MockHandler> = {}) {
+  return {
+    'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
+    'GET /api/v1/categories': (request: MockRequest) => {
+      const includeInactive = request.url.searchParams.get('include_inactive') === 'true'
+      return jsonResponse({
+        items: includeInactive
+          ? CATEGORIES
+          : CATEGORIES.filter((category) => category.is_system || category.is_active),
+      })
+    },
+    'GET /api/v1/payments': () => jsonResponse(PAYMENTS_RESPONSE),
     ...overrides,
   }
 }

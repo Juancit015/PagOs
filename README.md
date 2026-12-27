@@ -2,13 +2,20 @@
 
 Sistema web open source de gestión de ingresos personales para trabajadores independientes y pequeños emprendedores que cobran día a día.
 
-> **Estado:** Etapa 2 completada — cuentas, sesión y perfil (registro con usuario, login, perfil editable, foto de avatar, moneda y zona horaria). Versión `0.2.1` con los ajustes de acceso (usuario en lugar de email, USD por defecto, ver contraseña y placeholders). Siguiente: Etapa 3 (ingresos y dashboard). Ver [hoja de ruta](docs/ROADMAP.md).
+> **Estado:** Etapa 3 completada — ingresos, categorías y dashboard. Versión `0.3.0` con registro de ingresos, lista paginada con edición y borrado confirmado, categorías del sistema y propias, dashboard mensual con promedio y proyección estimada, y pruebas E2E con Playwright en CI. Siguiente: Etapa 4 (historial y estadísticas). Ver [hoja de ruta](docs/ROADMAP.md).
 
 ## Qué es PagOs
 
 PagOs permite registrar los ingresos que recibes cada día, ver un dashboard con tus números reales, consultar tu historial y tus estadísticas, importar pagos desde Excel/CSV y conversar con un agente de IA (PAGOs AI) que consulta tus datos usando herramientas internas.
 
 La app habla siempre de **ingresos** en su interfaz; "PagOs" queda como marca del producto.
+
+## Funcionalidades disponibles (versión 0.3.0)
+
+- **Cuentas y perfil:** registro con nombre de usuario, sesión con cookie `HttpOnly`, perfil editable con oficio, moneda (`USD` por defecto), zona horaria, foto de avatar y cambio de contraseña.
+- **Dashboard (`/`):** ingresos del mes, cantidad de ingresos, promedio diario, proyección mensual etiquetada como estimación, actividad reciente, estado vacío y aviso cuando hay ingresos en otra moneda.
+- **Ingresos (`/payments`):** registro rápido con monto, fecha local, descripción opcional y categoría; lista paginada de 20 por página; edición; eliminación con confirmación en línea; y panel desplegable de **categorías** con seis categorías del sistema y categorías propias (crear, renombrar, eliminar o desactivar si tienen ingresos).
+- **Cálculo en el servidor:** montos en céntimos enteros y métricas con aritmética entera y redondeo half-up para evitar errores de coma flotante.
 
 ## Alcance de la v1 (resumen)
 
@@ -38,8 +45,9 @@ Abre **<http://localhost:5173>**. Si aún no hay sesión, te llevará a la panta
 **Primer uso:**
 1. Entra en **Crear cuenta** (`/register`) y registra tu nombre, usuario y contraseña (mínimo 8 caracteres). El usuario admite de 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
 2. Inicia sesión en `/login` con tu usuario y contraseña. El registro no abre sesión automáticamente. Puedes mostrar u ocultar la contraseña con el botón del ojo.
-3. Ve a **Perfil** para personalizar tu nombre, oficio, moneda, zona horaria y foto.
-4. Al terminar, pulsa **Salir**. Tu sesión se guarda en una cookie `HttpOnly` y tu contraseña con Argon2id; la foto se recorta a 512×512 y se guarda como WebP sin metadatos.
+3. En **Inicio** verás tu dashboard. Entra en **Ingresos** (`/payments`) y pulsa **Registrar ingreso** para añadir tu primer cobro; el dashboard se actualiza al volver a Inicio. Desde el botón **Categorías** puedes gestionar tus propias categorías.
+4. Ve a **Perfil** para personalizar tu nombre, oficio, moneda, zona horaria y foto.
+5. Al terminar, pulsa **Salir**. Tu sesión se guarda en una cookie `HttpOnly` y tu contraseña con Argon2id; la foto se recorta a 512×512 y se guarda como WebP sin metadatos.
 
 El **primer usuario registrado** de la instalación es el administrador (podrá configurar la IA a partir de la Etapa 6; nunca ve datos financieros de otros usuarios).
 
@@ -47,7 +55,7 @@ El **primer usuario registrado** de la instalación es el administrador (podrá 
 |---|---|---|
 | Frontend (Vite) | <http://localhost:5173> | Proxy de `/api` hacia el backend |
 | Backend (FastAPI) | <http://localhost:8000> | Documentación interactiva en <http://localhost:8000/docs> |
-| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.2.1"}` |
+| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.3.0"}` |
 | PostgreSQL 17 | `localhost:5432` | Datos persistentes en el volumen `pagos_pgdata` |
 
 `docker compose` funciona sin `.env` gracias a valores por defecto. Si quieres personalizar algo, copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`). **Nunca subas `.env` a git.**
@@ -113,16 +121,32 @@ npm test            # Vitest + Testing Library
 npm run build       # compilación de producción
 ```
 
-La integración continua (`.github/workflows/ci.yml`) ejecuta todo lo anterior en cada push a `main` y en cada pull request, con un PostgreSQL 17 de servicio para el backend.
+La integración continua (`.github/workflows/ci.yml`) ejecuta todo lo anterior en cada push a `main` y en cada pull request, con un PostgreSQL 17 de servicio para el backend. Además, el job `e2e` levanta un stack limpio con Docker Compose, instala Chromium y ejecuta las pruebas Playwright.
+
+### Pruebas E2E (Playwright)
+
+Las pruebas E2E (`frontend/e2e/`) están en `frontend/` y usan `@playwright/test` (dependencia de desarrollo). Necesitan el stack completo levantado en `http://localhost:5173` y `http://localhost:8000`. Para no dejar usuarios de prueba en tu base local, usa un proyecto Compose desechable (detén antes tu stack habitual si ocupa los mismos puertos):
+
+```bash
+# Desde la raíz del repositorio
+docker compose -p pagos-e2e up -d --build
+cd frontend
+npx playwright install chromium   # solo la primera vez
+npm run test:e2e
+# Al terminar, desde la raíz:
+docker compose -p pagos-e2e down -v --remove-orphans
+```
+
+El flujo E2E actual (`frontend/e2e/etapa-3.spec.ts`) cubre registro → inicio de sesión → dashboard vacío → registro de un ingreso → dashboard con el monto y la actividad reciente.
 
 ## Estructura del repositorio
 
 ```
 PagOs/
-├─ .github/workflows/ci.yml   # CI: backend + frontend
+├─ .github/workflows/ci.yml   # CI: backend + frontend + e2e
 ├─ docs/                      # especificación, arquitectura, IA, roadmap y decisiones
 ├─ backend/
-│  ├─ alembic/versions/       # migraciones 0001_accounts y 0002_username_usd (monedas, usuarios, perfiles, ajustes)
+│  ├─ alembic/versions/       # migraciones 0001_accounts, 0002_username_usd y 0003_categories_payments
 │  ├─ app/
 │  │  ├─ main.py              # fábrica de FastAPI, CORS y manejo de errores
 │  │  ├─ api/                 # /health y router raíz de la API v1
@@ -131,21 +155,28 @@ PagOs/
 │  │  │  ├─ auth/             # registro, login, logout, me y cambio de contraseña
 │  │  │  ├─ users/            # perfil y avatar
 │  │  │  ├─ meta/             # monedas y oficios
+│  │  │  ├─ categories/       # categorías del sistema y propias
+│  │  │  ├─ payments/         # ingresos y agregados para el dashboard
+│  │  │  ├─ dashboard/        # resumen mensual (sin tabla ni repositorio propios)
 │  │  │  └─ settings/         # app_settings
 │  │  └─ models_registry.py   # registra todos los modelos para Alembic
-│  ├─ tests/                  # pytest: seguridad, auth, perfil, avatar y aislamiento
+│  ├─ tests/                  # pytest: auth, perfil, categorías, ingresos, dashboard y aislamiento
 │  ├─ Dockerfile
 │  └─ pyproject.toml
 ├─ frontend/
+│  ├─ e2e/                    # prueba Playwright del flujo registro → ingreso → dashboard
+│  ├─ playwright.config.ts
 │  ├─ src/
 │  │  ├─ App.tsx              # proveedores (Query, Router, Auth) y rutas
-│  │  ├─ app/                 # router, guards, layout, inicio
+│  │  ├─ app/                 # router, guards, layout e iconos
 │  │  ├─ features/
 │  │  │  ├─ auth/             # login, registro, sesión y API
 │  │  │  ├─ profile/          # perfil, avatar, cambio de contraseña
-│  │  │  ├─ about/            # acerca de PagOs
-│  │  │  └─ health/           # hook de estado de la API
-│  │  ├─ shared/              # cliente HTTP, tipos, UI, versión
+│  │  │  ├─ dashboard/        # dashboard del mes y su API
+│  │  │  ├─ payments/         # formulario, lista paginada y API de ingresos
+│  │  │  ├─ categories/       # panel de categorías y API
+│  │  │  └─ about/            # acerca de PagOs
+│  │  ├─ shared/              # cliente HTTP, tipos, formatos (dinero/fechas), UI y versión
 │  │  └─ test/                # configuración de Vitest y utilidades de prueba
 │  ├─ Dockerfile
 │  └─ package.json
@@ -174,7 +205,7 @@ El backend organiza cada dominio en `backend/app/modules/<modulo>/` con capas `r
 - **Frontend:** React 19 + TypeScript + Vite 8, Tailwind CSS 4, React Router, TanStack Query, React Hook Form + Zod (Recharts se añadirá en la Etapa 4).
 - **Backend:** Python 3.13 con FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, gestionado con `uv`; Argon2id (`pwdlib`), PyJWT y Pillow.
 - **Base de datos:** PostgreSQL 17.
-- **Calidad:** ruff, mypy, pytest, oxlint, Vitest, GitHub Actions.
+- **Calidad:** ruff, mypy, pytest, oxlint, Vitest, Playwright, GitHub Actions.
 - **Infra local:** Docker Compose (PostgreSQL + backend + frontend).
 
 ## Hoja de ruta
@@ -184,13 +215,11 @@ El backend organiza cada dominio en `backend/app/modules/<modulo>/` con capas `r
 | 0 | 0.0.1 | Planificación y decisiones (documentos) | ✅ |
 | 1 | 0.1.0 | Esqueleto del monorepo, Docker Compose y CI | ✅ |
 | 2 | 0.2.0 | Cuentas, sesión y perfil | ✅ |
-| 3 | 0.3.0 | Pagos y dashboard | Pendiente |
+| 3 | 0.3.0 | Pagos y dashboard | ✅ |
 | 4 | 0.4.0 | Historial y estadísticas | Pendiente |
 | 5 | 0.5.0 | Importación CSV/XLSX con vista previa y confirmación | Pendiente |
 | 6 | 0.6.0 | PAGOs AI en modo lectura (chat + herramientas) | Pendiente |
 | 7 | 1.0.0 | Acciones de IA con confirmación, pulido y release | Pendiente |
-
-> Los ajustes de la Etapa 2 (usuario en lugar de email, moneda por defecto USD, ver contraseña y placeholders) se publicaron como `0.2.1`.
 
 Detalle de todas las etapas en [docs/ROADMAP.md](docs/ROADMAP.md).
 

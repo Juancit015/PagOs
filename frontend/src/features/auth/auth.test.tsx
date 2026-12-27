@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   ANA_USER,
+  DASHBOARD_SUMMARY,
   errorResponse,
   jsonResponse,
   renderApp,
@@ -27,8 +28,7 @@ describe('Inicio de sesión', () => {
       'GET /api/v1/auth/me': () =>
         errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
       'POST /api/v1/auth/login': () => jsonResponse(ANA_USER),
-      'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
+      'GET /api/v1/dashboard/summary': () => jsonResponse(DASHBOARD_SUMMARY),
     })
 
     renderApp('/login')

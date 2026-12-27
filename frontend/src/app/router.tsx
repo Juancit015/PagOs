@@ -3,9 +3,10 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import AboutPage from '../features/about/AboutPage'
 import LoginPage from '../features/auth/LoginPage'
 import RegisterPage from '../features/auth/RegisterPage'
+import DashboardPage from '../features/dashboard/DashboardPage'
+import PaymentsPage from '../features/payments/PaymentsPage'
 import ProfilePage from '../features/profile/ProfilePage'
 import AppLayout from './AppLayout'
-import HomePage from './HomePage'
 import { ProtectedRoute, PublicOnlyRoute } from './RouteGuards'
 
 export function AppRoutes() {
@@ -17,7 +18,8 @@ export function AppRoutes() {
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route index element={<HomePage />} />
+          <Route index element={<DashboardPage />} />
+          <Route path="/payments" element={<PaymentsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/about" element={<AboutPage />} />
         </Route>

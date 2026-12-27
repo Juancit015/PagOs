@@ -1,0 +1,147 @@
+# Spec Delta
+
+## Purpose
+
+Permite registrar, consultar, editar y eliminar los ingresos personales de cada usuario en la moneda actual de su perfil, con montos exactos, fechas locales válidas y aislamiento estricto entre cuentas.
+
+## ADDED Requirements
+
+### Requirement: Registro de ingreso
+
+El sistema SHALL permitir crear un ingreso con `POST /api/v1/payments` recibiendo `amount_cents` entero entre 1 y 99 999 999 999, `paid_on` opcional, `description` opcional y `category_id` opcional; rechazará campos extra con 422. Asignará la moneda del perfil y `source` `manual`, y responderá 201 con `id`, `amount_cents`, `currency_code`, `paid_on`, `description`, `category`, `source`, `created_at` y `updated_at`. La descripción se recorta; vacía será `null` y más de 200 caracteres será 422.
+
+#### Scenario: Crear ingreso válido sin categoría
+
+- **WHEN** un usuario autenticado envía `POST /api/v1/payments` con `{"amount_cents": 2550, "description": "  Jornal del día  "}` sin `paid_on` ni `category_id`
+- **THEN** el sistema responde 201 con `amount_cents` 2550, `currency_code` igual a la moneda de su perfil, `source` `"manual"`, `description` `"Jornal del día"`, `category` `null` y `paid_on` igual a la fecha local de hoy en su zona horaria
+
+#### Scenario: Monto fuera de rango
+
+- **WHEN** el usuario envía `amount_cents` con valor 0, negativo, mayor que 99 999 999 999 o no numérico
+- **THEN** el sistema responde 422 y no guarda ningún ingreso
+
+#### Scenario: Moneda fijada por el servidor
+
+- **WHEN** el usuario envía un campo `currency_code`, `source` o `user_id` en el cuerpo de creación
+- **THEN** el sistema responde 422 y no guarda ningún ingreso
+- **AND** la moneda del ingreso guardado es siempre la del perfil en el momento de crearlo
+
+#### Scenario: Descripción excesiva
+
+- **WHEN** el usuario envía una descripción que tras recortar supera 200 caracteres
+- **THEN** el sistema responde 422 y no guarda el ingreso
+
+### Requirement: Categoría del ingreso
+
+El sistema SHALL aceptar en un ingreso una categoría del sistema o una categoría propia activa del usuario autenticado. Si `category_id` se omite o es `null`, el ingreso queda sin categoría. Una categoría inexistente, inactiva o de otro usuario SHALL rechazarse con 422 `invalid_category` sin guardar el ingreso.
+
+#### Scenario: Ingreso con categoría propia activa
+
+- **WHEN** el usuario crea un ingreso con el `id` de una de sus categorías propias activas o de una categoría del sistema
+- **THEN** el sistema responde 201 y el ingreso devuelve esa categoría con `id`, `name` e `is_active`
+
+#### Scenario: Categoría inactiva o ajena
+
+- **WHEN** el usuario intenta crear un ingreso con una categoría propia inactiva, inexistente o de otro usuario
+- **THEN** el sistema responde 422 con código `invalid_category` y no guarda el ingreso
+
+### Requirement: Validación de fecha local
+
+La fecha `paid_on` SHALL interpretarse como fecha calendario local y MUST ser formato `YYYY-MM-DD`; si se omite se usará la fecha de hoy en la zona horaria del perfil. Una fecha posterior a hoy en esa zona horaria SHALL rechazarse con 422 `invalid_paid_on`.
+
+#### Scenario: Fecha de hoy local aceptada
+
+- **WHEN** en UTC ya es el día siguiente pero en la zona horaria del perfil todavía es el día anterior y el usuario registra un ingreso con la fecha local de hoy
+- **THEN** el sistema responde 201 y guarda esa fecha tal cual
+
+#### Scenario: Fecha futura rechazada
+
+- **WHEN** el usuario envía como `paid_on` el día siguiente a hoy en su zona horaria
+- **THEN** el sistema responde 422 con código `invalid_paid_on` y no guarda el ingreso
+
+#### Scenario: Formato de fecha inválido
+
+- **WHEN** el usuario envía `paid_on` con un formato distinto de `YYYY-MM-DD` o una fecha inexistente
+- **THEN** el sistema responde 422 y no guarda el ingreso
+
+### Requirement: Edición de ingreso
+
+El sistema SHALL permitir modificar parcialmente un ingreso propio con `PATCH /api/v1/payments/{id}` enviando cualquier subconjunto de `amount_cents`, `paid_on`, `description` y `category_id`, aplicando las mismas validaciones que en la creación y rechazando `currency_code`, `source`, `user_id` o campos extra con 422. La moneda y el origen no cambian. Un ingreso inexistente o de otro usuario responderá 404 `payment_not_found`.
+
+#### Scenario: Editar monto y descripción
+
+- **WHEN** el usuario autenticado envía `PATCH /api/v1/payments/{id}` con un `amount_cents` válido y una descripción nueva para un ingreso propio
+- **THEN** el sistema responde 200 con los campos actualizados y conserva `currency_code`, `source`, `paid_on` y la categoría no enviada
+
+#### Scenario: Conservar categoría desactivada
+
+- **WHEN** el usuario edita un ingreso cuya categoría fue desactivada y envía el mismo `category_id` que ya tenía
+- **THEN** el sistema acepta el cambio y el ingreso conserva esa categoría inactiva
+- **WHEN** el usuario intenta cambiar el ingreso a otra categoría inactiva, ajena o inexistente
+- **THEN** el sistema responde 422 `invalid_category`
+
+#### Scenario: Validaciones y campos inmutables en edición
+
+- **WHEN** el usuario envía en `PATCH` una fecha futura, un monto fuera de rango o un campo `currency_code`, `source` o `user_id`
+- **THEN** el sistema responde 422 y el ingreso queda sin cambios
+
+#### Scenario: Editar ingreso ajeno
+
+- **WHEN** un usuario intenta editar un ingreso de otro usuario o inexistente
+- **THEN** el sistema responde 404 `payment_not_found` y el ingreso ajeno no cambia
+
+### Requirement: Eliminación definitiva de ingreso
+
+El sistema SHALL permitir eliminar un ingreso propio con `DELETE /api/v1/payments/{id}` respondiendo 204 y borrándolo definitivamente. Un ingreso inexistente o de otro usuario responderá 404 `payment_not_found` sin modificar nada.
+
+#### Scenario: Eliminar ingreso propio
+
+- **WHEN** el usuario autenticado elimina un ingreso propio
+- **THEN** el sistema responde 204 y el ingreso deja de existir en consultas posteriores y en el dashboard
+
+#### Scenario: Eliminar ingreso ajeno o inexistente
+
+- **WHEN** un usuario intenta eliminar un ingreso de otro usuario o que no existe
+- **THEN** el sistema responde 404 `payment_not_found` y el ingreso ajeno permanece intacto
+
+### Requirement: Listado paginado en la moneda actual
+
+El sistema SHALL devolver en `GET /api/v1/payments` solo los ingresos del usuario autenticado cuya moneda sea la actual de su perfil, ordenados por `paid_on`, `created_at` e `id` descendentes, con paginación `limit` (defecto 20, máximo 100) y `offset` (defecto 0, mínimo 0). Responderá con `items`, `total`, `limit`, `offset`, `currency_code` y `other_currency_count`. Valores de paginación fuera de rango responderán 422.
+
+#### Scenario: Paginación y orden estables
+
+- **WHEN** el usuario tiene 25 ingresos en su moneda actual creados con distintas fechas y consulta el listado sin parámetros
+- **THEN** recibe 20 `items`, `total` 25, `limit` 20 y `offset` 0, con los ingresos ordenados por fecha descendente y desempate por creación e `id` descendentes
+- **WHEN** consulta con `offset=20&limit=20`
+- **THEN** recibe los 5 ingresos restantes y `total` sigue siendo 25
+
+#### Scenario: Petición sin sesión
+
+- **WHEN** un cliente sin sesión consulta `GET /api/v1/payments`
+- **THEN** el sistema responde 401
+
+### Requirement: Aviso de ingresos en otra moneda en el listado
+
+El sistema SHALL devolver `other_currency_count` como la cantidad total de ingresos del usuario en monedas distintas a la moneda actual de su perfil, sin incluirlos en `items` ni en `total`. Cambiar la moneda del perfil SHALL cambiar la moneda mostrada en el listado sin modificar los ingresos guardados.
+
+#### Scenario: Otra moneda excluida del listado
+
+- **WHEN** el perfil está en `USD`, el usuario tiene 2 ingresos en `USD` y 3 en `PEN`
+- **THEN** el listado devuelve 2 `items`, `total` 2, `currency_code` `"USD"` y `other_currency_count` 3
+- **WHEN** el usuario cambia su perfil a `PEN` y vuelve a consultar
+- **THEN** el listado devuelve los 3 ingresos en `PEN`, `total` 3 y `other_currency_count` 2, sin modificar ningún ingreso
+
+### Requirement: Consulta individual y aislamiento de ingresos
+
+El sistema SHALL devolver un ingreso propio con `GET /api/v1/payments/{id}` aunque su moneda no coincida con la moneda actual del perfil; un ingreso inexistente o de otro usuario responderá 404 `payment_not_found`. Toda lectura y escritura de ingresos SHALL usar el usuario de la sesión y nunca un identificador de usuario enviado por el cliente.
+
+#### Scenario: Consultar ingreso propio de otra moneda
+
+- **WHEN** el usuario autenticado consulta por `id` un ingreso propio guardado en una moneda distinta a la actual de su perfil
+- **THEN** el sistema responde 200 con el ingreso y su moneda original
+
+#### Scenario: Aislamiento entre usuarios
+
+- **WHEN** un usuario consulta, edita o elimina por `id` un ingreso de otro usuario
+- **THEN** el sistema responde 404 `payment_not_found` en todas las operaciones
+- **AND** el listado del usuario solo contiene sus propios ingresos

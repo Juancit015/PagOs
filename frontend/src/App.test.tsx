@@ -1,7 +1,14 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ANA_USER, errorResponse, jsonResponse, renderApp, routesMock } from './test/apiMock'
+import { APP_VERSION } from './shared/version'
+import {
+  dashboardRoutes,
+  errorResponse,
+  paymentsRoutes,
+  renderApp,
+  routesMock,
+} from './test/apiMock'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -9,7 +16,7 @@ afterEach(() => {
 })
 
 describe('App', () => {
-  it('redirige a iniciar sesión cuando no hay sesión activa', async () => {
+  it('redirige a iniciar sesión cuando no hay sesión activa en /', async () => {
     routesMock({
       'GET /api/v1/auth/me': () =>
         errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
@@ -20,44 +27,33 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })
 
-  it('muestra la bienvenida y el estado de la API con sesión iniciada', async () => {
+  it('protege /payments y redirige a iniciar sesión sin sesión activa', async () => {
     routesMock({
-      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
-      'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
+      'GET /api/v1/auth/me': () =>
+        errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
     })
+
+    renderApp('/payments')
+
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+  })
+
+  it('muestra el dashboard con sesión iniciada', async () => {
+    routesMock(dashboardRoutes())
 
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })).toBeInTheDocument()
-    expect(await screen.findByText(/API conectada/)).toBeInTheDocument()
-    expect(screen.getByText(/versión 0\.2\.1/)).toBeInTheDocument()
+    expect(await screen.findByText(/Ingresos del mes/i)).toBeInTheDocument()
+    expect(await screen.findByText('diciembre de 2026')).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/health',
+      '/api/v1/dashboard/summary',
       expect.objectContaining({ credentials: 'include' }),
     )
   })
 
-  it('informa cuando la API no está disponible', async () => {
-    routesMock({
-      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
-      'GET /api/v1/health': () => {
-        throw new TypeError('Failed to fetch')
-      },
-    })
-
-    renderApp('/')
-
-    expect(await screen.findByText('API no disponible')).toBeInTheDocument()
-    expect(screen.getByText(/No se pudo conectar con la API/)).toBeInTheDocument()
-  })
-
   it('muestra el menú lateral con módulos y créditos, sin enlace de GitHub, y lo colapsa', async () => {
-    routesMock({
-      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
-      'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
-    })
+    routesMock(dashboardRoutes())
 
     renderApp('/')
 
@@ -65,9 +61,10 @@ describe('App', () => {
     const nav = screen.getByRole('navigation', { name: 'Módulos' })
     expect(nav).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Ingresos' })).toHaveAttribute('href', '/payments')
     expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/profile')
     expect(screen.getByRole('link', { name: 'Acerca de' })).toHaveAttribute('href', '/about')
-    expect(screen.getAllByText('PagOs v0.2.1 · Licencia MIT').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(`PagOs v${APP_VERSION} · Licencia MIT`).length).toBeGreaterThan(0)
     expect(screen.getAllByText('@ana').length).toBeGreaterThan(0)
     expect(screen.queryByRole('link', { name: /github/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/github\.com/i)).not.toBeInTheDocument()
@@ -77,22 +74,35 @@ describe('App', () => {
   })
 
   it('cierra la sesión y vuelve a iniciar sesión', async () => {
-    routesMock({
-      'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
-      'GET /api/v1/health': () =>
-        jsonResponse({ status: 'ok', database: 'ok', version: '0.2.1' }),
-      'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
-    })
+    routesMock(
+      dashboardRoutes({
+        'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
+      }),
+    )
 
     renderApp('/')
 
     await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })
     fireEvent.click(screen.getByRole('button', { name: 'Salir' }))
 
-    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument(),
+    )
     expect(fetch).toHaveBeenCalledWith(
       '/api/v1/auth/logout',
       expect.objectContaining({ method: 'POST', credentials: 'include' }),
     )
+  })
+
+  it('navega a /payments desde el menú y muestra la página de ingresos', async () => {
+    routesMock(paymentsRoutes())
+
+    renderApp('/')
+
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez' })
+    fireEvent.click(screen.getByRole('link', { name: 'Ingresos' }))
+
+    expect(await screen.findByRole('heading', { name: 'Ingresos' })).toBeInTheDocument()
+    expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
   })
 })

@@ -31,3 +31,58 @@ export interface CurrenciesResponse {
 export interface OccupationsResponse {
   items: string[]
 }
+
+export interface Category {
+  id: string
+  name: string
+  is_system: boolean
+  is_active: boolean
+  payment_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CategoryListResponse {
+  items: Category[]
+}
+
+export interface PaymentCategory {
+  id: string
+  name: string
+  is_active: boolean
+}
+
+export interface Payment {
+  id: string
+  amount_cents: number
+  currency_code: string
+  paid_on: string
+  description: string | null
+  category: PaymentCategory | null
+  source: string
+  created_at: string
+  updated_at: string
+}
+
+export interface PaymentListResponse {
+  items: Payment[]
+  total: number
+  limit: number
+  offset: number
+  currency_code: string
+  other_currency_count: number
+}
+
+export interface DashboardSummary {
+  month: string
+  currency_code: string
+  income_cents: number
+  payment_count: number
+  elapsed_days: number
+  days_in_month: number
+  average_daily_cents: number
+  projection_cents: number | null
+  is_current_month: boolean
+  recent_payments: Payment[]
+  other_currency_count: number
+}
