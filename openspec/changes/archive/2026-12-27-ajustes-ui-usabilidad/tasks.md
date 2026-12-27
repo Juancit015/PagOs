@@ -28,7 +28,7 @@
 - [x] 6.1 Ejecutar en `backend/` `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app tests` y `uv run pytest -q`; verificar en `frontend/` `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`.
 - [x] 6.2 Verificar el flujo real en navegador con el stack levantado (`docker compose up -d`): colapsar el menú muestra el favicon, subir una foto se refleja junto a «Salir», el saludo muestra `👋`, hay un solo «Registrar ingreso» en Inicio e Ingresos, Categorías sigue funcionando y `/api/v1/health` responde `version: "0.3.1"`.
 - [x] 6.3 Ejecutar `npm run test:e2e` contra un stack Compose limpio (`-p pagos-e2e`) y comprobar que el flujo registro → login → ingreso → dashboard pasa con los ajustes; apagar y limpiar el stack desechable al terminar.
-- [ ] 6.4 Revisar `git status` y `git diff` (sin secretos ni archivos temporales), hacer commit conventional en español, push a `main` y comprobar en GitHub Actions que los jobs Backend, Frontend y E2E terminan en verde.
+- [x] 6.4 Revisar `git status` y `git diff` (sin secretos ni archivos temporales), hacer commit conventional en español, push a `main` y comprobar en GitHub Actions que los jobs Backend, Frontend y E2E terminan en verde.
 
 ## Workflow follow-up
 
