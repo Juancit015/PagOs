@@ -81,3 +81,11 @@ export function PaymentsIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function StatsIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} {...strokeProps}>
+      <path d="M3.75 3.75v16.5h16.5M7.5 16.5v-4.5m4.5 4.5V7.5m4.5 9v-7.5" />
+    </svg>
+  )
+}

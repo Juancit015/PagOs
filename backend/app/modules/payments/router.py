@@ -26,8 +26,23 @@ def list_payments(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    date_from: Annotated[str | None, Query(alias="from")] = None,
+    date_to: Annotated[str | None, Query(alias="to")] = None,
+    category_id: Annotated[uuid.UUID | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
+    sort: Annotated[str, Query()] = "date_desc",
 ) -> PaymentListResponse:
-    return service.list_payments(db, user, limit=limit, offset=offset)
+    return service.list_payments(
+        db,
+        user,
+        limit=limit,
+        offset=offset,
+        date_from=date_from,
+        date_to=date_to,
+        category_id=category_id,
+        q=q,
+        sort=sort,
+    )
 
 
 @router.post("", response_model=PaymentRead, status_code=status.HTTP_201_CREATED)

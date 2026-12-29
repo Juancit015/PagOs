@@ -6,6 +6,7 @@ import RegisterPage from '../features/auth/RegisterPage'
 import DashboardPage from '../features/dashboard/DashboardPage'
 import PaymentsPage from '../features/payments/PaymentsPage'
 import ProfilePage from '../features/profile/ProfilePage'
+import StatsPage from '../features/stats/StatsPage'
 import AppLayout from './AppLayout'
 import { ProtectedRoute, PublicOnlyRoute } from './RouteGuards'
 
@@ -20,6 +21,7 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="/payments" element={<PaymentsPage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/about" element={<AboutPage />} />
         </Route>

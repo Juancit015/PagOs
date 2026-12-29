@@ -83,7 +83,9 @@ Terminado cuando:
 
 ---
 
-## Etapa 4 — Historial con filtros y estadísticas
+## Etapa 4 — Historial con filtros y estadísticas ✅
+
+> Cerrada el 2026-12-28 (versión `0.4.0`). Filtros combinables en `GET /api/v1/payments` y barra de filtros en `/payments`; `GET /api/v1/stats/overview` con totales, mejores periodos, serie por día/semana/mes, desglose por categoría y comparación; página `/stats` con presets, rango personalizado validado, gráfico Recharts con tabla accesible e invalidación de `['stats']`; sin migración (D-037, D-038). Pruebas backend (79), frontend (68) y E2E (`etapa-3.spec.ts` y `etapa-4.spec.ts`).
 
 **Objetivo:** entender la evolución de los ingresos.
 

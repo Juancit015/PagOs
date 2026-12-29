@@ -1,9 +1,14 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../shared/api/client'
-import type { Payment, PaymentListResponse } from '../../shared/types'
+import type { Payment, PaymentListResponse, PaymentSort } from '../../shared/types'
 
 export interface PaymentsQuery {
   limit?: number
   offset?: number
+  from?: string
+  to?: string
+  categoryId?: string
+  q?: string
+  sort?: PaymentSort
 }
 
 export interface PaymentInput {
@@ -22,6 +27,12 @@ export function fetchPayments(options: PaymentsQuery = {}): Promise<PaymentListR
     limit: String(limit),
     offset: String(offset),
   })
+  if (options.from) params.set('from', options.from)
+  if (options.to) params.set('to', options.to)
+  if (options.categoryId) params.set('category_id', options.categoryId)
+  const query = options.q?.trim()
+  if (query) params.set('q', query)
+  if (options.sort && options.sort !== 'date_desc') params.set('sort', options.sort)
   return apiGet<PaymentListResponse>(`/payments?${params.toString()}`)
 }
 

@@ -12,6 +12,7 @@ import type {
   Payment,
   PaymentListResponse,
   Profile,
+  StatsOverview,
 } from '../shared/types'
 
 export interface MockRequest {
@@ -291,6 +292,98 @@ export function paymentsRoutes(overrides: Record<string, MockHandler> = {}) {
       })
     },
     'GET /api/v1/payments': () => jsonResponse(PAYMENTS_RESPONSE),
+    ...overrides,
+  }
+}
+
+export const STATS_OVERVIEW: StatsOverview = {
+  from: '2026-12-01',
+  to: '2026-12-31',
+  granularity: 'day',
+  currency_code: 'USD',
+  income_cents: 200000,
+  payment_count: 10,
+  elapsed_days: 28,
+  average_daily_cents: 7143,
+  best_day: {
+    date: '2026-12-15',
+    income_cents: 50000,
+    payment_count: 2,
+  },
+  best_week: {
+    iso_year: 2026,
+    iso_week: 51,
+    start: '2026-12-14',
+    end: '2026-12-20',
+    income_cents: 70000,
+    payment_count: 3,
+  },
+  best_month: {
+    month: '2026-12',
+    income_cents: 200000,
+    payment_count: 10,
+  },
+  series: [
+    { start: '2026-12-01', end: '2026-12-01', income_cents: 0, payment_count: 0 },
+    { start: '2026-12-15', end: '2026-12-15', income_cents: 50000, payment_count: 2 },
+    { start: '2026-12-31', end: '2026-12-31', income_cents: 150000, payment_count: 8 },
+  ],
+  categories: [
+    {
+      category_id: JORNAL_CATEGORY.id,
+      category_name: JORNAL_CATEGORY.name,
+      income_cents: 150000,
+      payment_count: 7,
+      percentage_hundredths: 7500,
+    },
+    {
+      category_id: null,
+      category_name: 'Sin categoría',
+      income_cents: 50000,
+      payment_count: 3,
+      percentage_hundredths: 2500,
+    },
+  ],
+  comparison: {
+    from: '2026-11-03',
+    to: '2026-12-03',
+    income_cents: 160000,
+    payment_count: 8,
+    difference_cents: 40000,
+    percentage_hundredths: 2500,
+  },
+  other_currency_count: 0,
+}
+
+export const EMPTY_STATS_OVERVIEW: StatsOverview = {
+  from: '2026-12-01',
+  to: '2026-12-31',
+  granularity: 'day',
+  currency_code: 'USD',
+  income_cents: 0,
+  payment_count: 0,
+  elapsed_days: 28,
+  average_daily_cents: 0,
+  best_day: null,
+  best_week: null,
+  best_month: null,
+  series: [],
+  categories: [],
+  comparison: {
+    from: '2026-11-03',
+    to: '2026-12-03',
+    income_cents: 0,
+    payment_count: 0,
+    difference_cents: 0,
+    percentage_hundredths: null,
+  },
+  other_currency_count: 0,
+}
+
+export function statsRoutes(overrides: Record<string, MockHandler> = {}) {
+  return {
+    'GET /api/v1/auth/me': () => jsonResponse(ANA_USER),
+    'GET /api/v1/stats/overview': () => jsonResponse(STATS_OVERVIEW),
     ...overrides,
   }
 }

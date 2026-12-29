@@ -1,5 +1,6 @@
 """Reglas de negocio de ingresos."""
 
+import re
 import uuid
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
@@ -21,6 +22,10 @@ from app.modules.payments.schemas import (
 )
 from app.modules.users import service as users_service
 from app.modules.users.models import User
+
+_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MAX_QUERY_LENGTH = 200
+_PAYMENT_SORTS = frozenset({"date_desc", "date_asc", "amount_desc", "amount_asc"})
 
 
 def _utcnow() -> datetime:
@@ -192,22 +197,105 @@ def delete_payment(db: Session, user: User, payment_id: uuid.UUID) -> None:
     db.commit()
 
 
+def _invalid_date_range() -> AppError:
+    return AppError(
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "invalid_date_range",
+        "El rango de fechas no es válido.",
+    )
+
+
+def _invalid_query() -> AppError:
+    return AppError(
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "invalid_query",
+        "La búsqueda no puede superar 200 caracteres.",
+    )
+
+
+def _invalid_sort() -> AppError:
+    return AppError(
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "invalid_sort",
+        "El orden indicado no es válido.",
+    )
+
+
+def _parse_filter_date(value: str) -> date:
+    if not _DATE_PATTERN.match(value):
+        raise _invalid_date_range()
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise _invalid_date_range() from None
+
+
+def _build_filters(
+    *,
+    date_from: str | None,
+    date_to: str | None,
+    category_id: uuid.UUID | None,
+    q: str | None,
+) -> repository.PaymentFilters:
+    parsed_from = _parse_filter_date(date_from) if date_from is not None else None
+    parsed_to = _parse_filter_date(date_to) if date_to is not None else None
+    if parsed_from is not None and parsed_to is not None and parsed_from > parsed_to:
+        raise _invalid_date_range()
+    query: str | None = None
+    if q is not None:
+        trimmed = q.strip()
+        if len(trimmed) > _MAX_QUERY_LENGTH:
+            raise _invalid_query()
+        query = trimmed or None
+    return repository.PaymentFilters(
+        date_from=parsed_from,
+        date_to=parsed_to,
+        category_id=category_id,
+        query=query,
+    )
+
+
+def _validate_sort(sort: str) -> str:
+    if sort not in _PAYMENT_SORTS:
+        raise _invalid_sort()
+    return sort
+
+
 def list_payments(
     db: Session,
     user: User,
     *,
     limit: int = 20,
     offset: int = 0,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    category_id: uuid.UUID | None = None,
+    q: str | None = None,
+    sort: str = "date_desc",
 ) -> PaymentListResponse:
+    filters = _build_filters(
+        date_from=date_from,
+        date_to=date_to,
+        category_id=category_id,
+        q=q,
+    )
+    validated_sort = _validate_sort(sort)
     profile = users_service.get_profile(db, user)
     items = repository.list_payments(
         db,
         user.id,
         profile.currency_code,
+        filters=filters,
+        sort=validated_sort,
         limit=limit,
         offset=offset,
     )
-    total = repository.count_payments(db, user.id, profile.currency_code)
+    total = repository.count_payments(
+        db,
+        user.id,
+        profile.currency_code,
+        filters=filters,
+    )
     other_currency_count = repository.count_other_currency_payments(
         db,
         user.id,
@@ -266,3 +354,37 @@ def count_other_currency_payments(
     currency_code: str,
 ) -> int:
     return repository.count_other_currency_payments(db, user_id, currency_code)
+
+
+def daily_totals(
+    db: Session,
+    user_id: uuid.UUID,
+    currency_code: str,
+    *,
+    start: date,
+    end: date,
+) -> list[repository.DailyTotal]:
+    return repository.daily_totals(
+        db,
+        user_id,
+        currency_code,
+        start=start,
+        end=end,
+    )
+
+
+def categories_breakdown(
+    db: Session,
+    user_id: uuid.UUID,
+    currency_code: str,
+    *,
+    start: date,
+    end: date,
+) -> list[repository.CategoryTotal]:
+    return repository.categories_breakdown(
+        db,
+        user_id,
+        currency_code,
+        start=start,
+        end=end,
+    )

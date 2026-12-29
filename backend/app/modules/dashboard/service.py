@@ -9,6 +9,7 @@ from fastapi import status
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.core.money import round_half_up_div as round_half_up_div
 from app.modules.dashboard.schemas import DashboardSummaryRead
 from app.modules.payments import service as payments_service
 from app.modules.users import service as users_service
@@ -21,13 +22,6 @@ _MAX_YEAR = 9999
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
-
-
-def round_half_up_div(numerator: int, denominator: int) -> int:
-    """Divide enteros no negativos redondeando la mitad hacia arriba."""
-    if denominator <= 0:
-        raise ValueError("El denominador debe ser positivo.")
-    return (2 * numerator + denominator) // (2 * denominator)
 
 
 def parse_month(value: str) -> tuple[int, int]:

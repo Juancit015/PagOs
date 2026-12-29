@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { apiErrorMessage } from '../../shared/api/client'
 import { formatLocalDate, formatMoney } from '../../shared/format'
-import type { Payment } from '../../shared/types'
+import type { Payment, PaymentSort } from '../../shared/types'
 import { Alert } from '../../shared/ui/Alert'
-import { primaryButtonClass, secondaryButtonClass } from '../../shared/ui/styles'
+import {
+  errorClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../../shared/ui/styles'
 import { useAuth } from '../auth/useAuth'
 import { fetchCategories } from '../categories/api'
 import CategoriesPanel from '../categories/CategoriesPanel'
@@ -21,6 +27,38 @@ import {
 import PaymentForm from './PaymentForm'
 
 const PAGE_SIZE = 20
+const DEFAULT_SORT: PaymentSort = 'date_desc'
+const SORT_OPTIONS: PaymentSort[] = ['date_desc', 'date_asc', 'amount_desc', 'amount_asc']
+const SORT_LABELS: Record<PaymentSort, string> = {
+  date_desc: 'Más recientes primero',
+  date_asc: 'Más antiguos primero',
+  amount_desc: 'Mayor monto primero',
+  amount_asc: 'Menor monto primero',
+}
+
+interface FilterDraft {
+  from: string
+  to: string
+  categoryId: string
+  q: string
+  sort: PaymentSort
+}
+
+interface AppliedFilters {
+  from?: string
+  to?: string
+  categoryId?: string
+  q?: string
+  sort: PaymentSort
+}
+
+const EMPTY_DRAFT: FilterDraft = {
+  from: '',
+  to: '',
+  categoryId: '',
+  q: '',
+  sort: DEFAULT_SORT,
+}
 
 export default function PaymentsPage() {
   const { user } = useAuth()
@@ -33,20 +71,50 @@ export default function PaymentsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [draft, setDraft] = useState<FilterDraft>(EMPTY_DRAFT)
+  const [applied, setApplied] = useState<AppliedFilters>({ sort: DEFAULT_SORT })
+  const [filterError, setFilterError] = useState<string | null>(null)
 
   const profile = user?.profile
   const currencyCode = profile?.currency_code ?? 'USD'
   const timezone = profile?.timezone ?? 'America/Lima'
 
   const paymentsQuery = useQuery({
-    queryKey: ['payments', { limit: PAGE_SIZE, offset, currency: currencyCode }],
-    queryFn: () => fetchPayments({ limit: PAGE_SIZE, offset }),
+    queryKey: [
+      'payments',
+      {
+        limit: PAGE_SIZE,
+        offset,
+        currency: currencyCode,
+        from: applied.from,
+        to: applied.to,
+        categoryId: applied.categoryId,
+        q: applied.q,
+        sort: applied.sort,
+      },
+    ],
+    queryFn: () =>
+      fetchPayments({
+        limit: PAGE_SIZE,
+        offset,
+        from: applied.from,
+        to: applied.to,
+        categoryId: applied.categoryId,
+        q: applied.q,
+        sort: applied.sort,
+      }),
     enabled: Boolean(user),
   })
 
   const activeCategoriesQuery = useQuery({
     queryKey: ['categories', { includeInactive: false }],
     queryFn: () => fetchCategories(),
+    enabled: Boolean(user),
+  })
+
+  const filterCategoriesQuery = useQuery({
+    queryKey: ['categories', { includeInactive: true }],
+    queryFn: () => fetchCategories({ includeInactive: true }),
     enabled: Boolean(user),
   })
 
@@ -61,6 +129,7 @@ export default function PaymentsPage() {
     void queryClient.invalidateQueries({ queryKey: ['payments'] })
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     void queryClient.invalidateQueries({ queryKey: ['categories'] })
+    void queryClient.invalidateQueries({ queryKey: ['stats'] })
   }
 
   const createMutation = useMutation({
@@ -103,6 +172,38 @@ export default function PaymentsPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const hasPrevious = offset > 0
   const hasNext = offset + PAGE_SIZE < total
+  const filterCategories = filterCategoriesQuery.data?.items ?? []
+  const hasActiveFilters = Boolean(
+    applied.from || applied.to || applied.categoryId || applied.q || applied.sort !== DEFAULT_SORT,
+  )
+  const selectedCategoryName =
+    filterCategories.find((category) => category.id === applied.categoryId)?.name ??
+    'Categoría seleccionada'
+
+  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (draft.from && draft.to && draft.from > draft.to) {
+      setFilterError('La fecha «Desde» no puede ser posterior a «Hasta».')
+      return
+    }
+    setFilterError(null)
+    const trimmedQuery = draft.q.trim()
+    setApplied({
+      from: draft.from || undefined,
+      to: draft.to || undefined,
+      categoryId: draft.categoryId || undefined,
+      q: trimmedQuery || undefined,
+      sort: draft.sort,
+    })
+    setOffset(0)
+  }
+
+  const clearFilters = () => {
+    setDraft(EMPTY_DRAFT)
+    setApplied({ sort: DEFAULT_SORT })
+    setFilterError(null)
+    setOffset(0)
+  }
 
   const openCreate = () => {
     createMutation.reset()
@@ -194,6 +295,158 @@ export default function PaymentsPage() {
 
       {notice && <Alert tone="success">{notice}</Alert>}
 
+      <section
+        aria-label="Filtros de ingresos"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+      >
+        <form onSubmit={applyFilters} noValidate className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+              <label htmlFor="filter-from" className={labelClass}>
+                Desde
+              </label>
+              <input
+                id="filter-from"
+                type="date"
+                className={`${inputClass} mt-1`}
+                value={draft.from}
+                onChange={(event) => {
+                  setDraft((current) => ({ ...current, from: event.target.value }))
+                  if (filterError) setFilterError(null)
+                }}
+              />
+            </div>
+            <div>
+              <label htmlFor="filter-to" className={labelClass}>
+                Hasta
+              </label>
+              <input
+                id="filter-to"
+                type="date"
+                className={`${inputClass} mt-1`}
+                value={draft.to}
+                onChange={(event) => {
+                  setDraft((current) => ({ ...current, to: event.target.value }))
+                  if (filterError) setFilterError(null)
+                }}
+              />
+            </div>
+            <div>
+              <label htmlFor="filter-category" className={labelClass}>
+                Categoría
+              </label>
+              <select
+                id="filter-category"
+                className={`${inputClass} mt-1`}
+                value={draft.categoryId}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, categoryId: event.target.value }))
+                }
+              >
+                <option value="">Todas las categorías</option>
+                {filterCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.is_active
+                      ? category.name
+                      : `${category.name} (desactivada)`}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="filter-q" className={labelClass}>
+                Buscar en descripción
+              </label>
+              <input
+                id="filter-q"
+                type="search"
+                maxLength={200}
+                placeholder="Texto en la descripción"
+                className={`${inputClass} mt-1`}
+                value={draft.q}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, q: event.target.value }))
+                }
+              />
+            </div>
+            <div>
+              <label htmlFor="filter-sort" className={labelClass}>
+                Orden
+              </label>
+              <select
+                id="filter-sort"
+                className={`${inputClass} mt-1`}
+                value={draft.sort}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    sort: event.target.value as PaymentSort,
+                  }))
+                }
+              >
+                {SORT_OPTIONS.map((sort) => (
+                  <option key={sort} value={sort}>
+                    {SORT_LABELS[sort]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {filterError && (
+            <p role="alert" className={errorClass}>
+              {filterError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className={primaryButtonClass}>
+              Aplicar filtros
+            </button>
+            <button type="button" className={secondaryButtonClass} onClick={clearFilters}>
+              Limpiar filtros
+            </button>
+          </div>
+        </form>
+
+        {hasActiveFilters && (
+          <div
+            role="region"
+            aria-label="Filtros activos"
+            className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4 text-sm"
+          >
+            <span className="font-semibold text-slate-700">Filtros activos:</span>
+            <ul className="flex flex-wrap gap-2">
+              {applied.from && (
+                <li className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                  Desde {formatLocalDate(applied.from)}
+                </li>
+              )}
+              {applied.to && (
+                <li className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                  Hasta {formatLocalDate(applied.to)}
+                </li>
+              )}
+              {applied.categoryId && (
+                <li className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                  Categoría: {selectedCategoryName}
+                </li>
+              )}
+              {applied.q && (
+                <li className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                  Texto: «{applied.q}»
+                </li>
+              )}
+              {applied.sort !== DEFAULT_SORT && (
+                <li className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                  Orden: {SORT_LABELS[applied.sort]}
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+      </section>
+
       {formOpen && (
         <section
           aria-label={editing ? 'Editar ingreso' : 'Nuevo ingreso'}
@@ -277,14 +530,34 @@ export default function PaymentsPage() {
 
         {data && items.length === 0 && (
           <div className="rounded-xl border border-dashed border-slate-300 p-6">
-            <p className="font-medium text-slate-900">
-              {offset > 0 ? 'No hay más ingresos en esta página.' : 'Aún no tienes ingresos.'}
-            </p>
-            <p className="text-sm text-slate-600">
-              {offset > 0
-                ? 'Vuelve a la página anterior para ver tus ingresos registrados.'
-                : 'Registra tu primer cobro para empezar a ver tu mes en el dashboard.'}
-            </p>
+            {hasActiveFilters ? (
+              <>
+                <p className="font-medium text-slate-900">No hay ingresos con estos filtros.</p>
+                <p className="text-sm text-slate-600">
+                  Prueba con otro rango de fechas o quita algún filtro.
+                </p>
+                <button
+                  type="button"
+                  className={`${secondaryButtonClass} mt-3`}
+                  onClick={clearFilters}
+                >
+                  Limpiar filtros
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-medium text-slate-900">
+                  {offset > 0
+                    ? 'No hay más ingresos en esta página.'
+                    : 'Aún no tienes ingresos.'}
+                </p>
+                <p className="text-sm text-slate-600">
+                  {offset > 0
+                    ? 'Vuelve a la página anterior para ver tus ingresos registrados.'
+                    : 'Registra tu primer cobro para empezar a ver tu mes en el dashboard.'}
+                </p>
+              </>
+            )}
           </div>
         )}
 

@@ -43,7 +43,7 @@ def _insert_payment(
     paid_on: date = date(2026, 12, 20),
     created_at: datetime | None = None,
     payment_id: uuid.UUID | None = None,
-    category_id: str | None = None,
+    category_id: uuid.UUID | None = None,
     description: str | None = None,
 ) -> Payment:
     timestamp = created_at or datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
@@ -476,3 +476,319 @@ def test_list_filters_by_current_currency_and_counts_other_currency(
     assert listed_pen["other_currency_count"] == 2
     assert {item["id"] for item in listed_pen["items"]} == set(pen_ids)
     assert client.get(f"{PAYMENTS_URL}/{pen_ids[0]}").json()["currency_code"] == "PEN"
+
+
+def test_list_filters_by_date_range_and_open_limits(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    register_and_login(client)
+    user_id = _me_id(client)
+    first = _insert_payment(db_session, user_id=user_id, paid_on=date(2026, 3, 1))
+    middle = _insert_payment(db_session, user_id=user_id, paid_on=date(2026, 3, 15))
+    last = _insert_payment(db_session, user_id=user_id, paid_on=date(2026, 3, 31))
+
+    bounded = client.get(PAYMENTS_URL, params={"from": "2026-03-01", "to": "2026-03-15"})
+    assert bounded.status_code == 200
+    assert bounded.json()["total"] == 2
+    assert {item["id"] for item in bounded.json()["items"]} == {str(first.id), str(middle.id)}
+
+    only_from = client.get(PAYMENTS_URL, params={"from": "2026-03-20"})
+    assert only_from.status_code == 200
+    assert [item["id"] for item in only_from.json()["items"]] == [str(last.id)]
+    assert only_from.json()["total"] == 1
+
+    only_to = client.get(PAYMENTS_URL, params={"to": "2026-03-10"})
+    assert only_to.status_code == 200
+    assert [item["id"] for item in only_to.json()["items"]] == [str(first.id)]
+
+    for params in (
+        {"from": "2026-03-20", "to": "2026-03-01"},
+        {"from": "2026-3-1"},
+        {"to": "2026-02-30"},
+        {"from": "ayer"},
+    ):
+        response = client.get(PAYMENTS_URL, params=params)
+        assert response.status_code == 422, params
+        assert response.json()["code"] == "invalid_date_range"
+
+
+def test_list_filter_by_category_including_inactive_and_foreign(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    register_and_login(client)
+    user_id = _me_id(client)
+    own_id = _create_category(client, "Propia")
+    system_id = str(next(iter(SYSTEM_CATEGORY_IDS)))
+    created_ids: list[str] = []
+    for day in (date(2026, 3, 1), date(2026, 3, 2)):
+        response = _post_payment(
+            client,
+            {"amount_cents": 500, "paid_on": day.isoformat(), "category_id": own_id},
+        )
+        assert response.status_code == 201, response.text
+        created_ids.append(response.json()["id"])
+    other = _post_payment(
+        client, {"amount_cents": 300, "paid_on": "2026-03-03", "category_id": system_id}
+    )
+    assert other.status_code == 201, other.text
+    uncategorized = _insert_payment(
+        db_session,
+        user_id=user_id,
+        amount_cents=200,
+        paid_on=date(2026, 3, 4),
+    )
+    assert uncategorized.category_id is None
+
+    assert client.delete(f"{CATEGORIES_URL}/{own_id}").status_code == 204
+    inactive = client.get(PAYMENTS_URL, params={"category_id": own_id})
+    assert inactive.status_code == 200
+    assert inactive.json()["total"] == 2
+    assert {item["id"] for item in inactive.json()["items"]} == set(created_ids)
+
+    malformed = client.get(PAYMENTS_URL, params={"category_id": "no-es-uuid"})
+    assert malformed.status_code == 422
+    assert malformed.json()["code"] == "validation_error"
+
+    missing = client.get(
+        PAYMENTS_URL, params={"category_id": "00000000-0000-0000-0000-000000000099"}
+    )
+    assert missing.status_code == 200
+    assert missing.json()["items"] == []
+    assert missing.json()["total"] == 0
+
+    _logout(client)
+    assert register(client, "bruno").status_code == 201
+    assert login(client, "bruno").status_code == 200
+    foreign_id = _create_category(client, "De Bruno")
+    _logout(client)
+    assert login(client, "ana").status_code == 200
+    foreign = client.get(PAYMENTS_URL, params={"category_id": foreign_id})
+    assert foreign.status_code == 200
+    assert foreign.json()["items"] == []
+    assert foreign.json()["total"] == 0
+
+
+def test_list_search_description_case_insensitive_literals_and_limit(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    register_and_login(client)
+    user_id = _me_id(client)
+    jornal = _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="Jornal de obra",
+        paid_on=date(2026, 3, 1),
+    )
+    jornalero = _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="Cobro jornalero",
+        paid_on=date(2026, 3, 2),
+    )
+    _insert_payment(
+        db_session,
+        user_id=user_id,
+        description=None,
+        paid_on=date(2026, 3, 3),
+    )
+    percent = _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="100% cobrado",
+        paid_on=date(2026, 3, 4),
+    )
+    _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="1000 cobrado",
+        paid_on=date(2026, 3, 5),
+    )
+    underscore = _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="a_b",
+        paid_on=date(2026, 3, 6),
+    )
+    _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="axb",
+        paid_on=date(2026, 3, 7),
+    )
+    backslash = _insert_payment(
+        db_session,
+        user_id=user_id,
+        description="a\\b",
+        paid_on=date(2026, 3, 8),
+    )
+    category_id = _create_category(client, "Jornal")
+    category_payment = _post_payment(
+        client,
+        {
+            "amount_cents": 100,
+            "paid_on": "2026-03-09",
+            "description": "Cobro",
+            "category_id": category_id,
+        },
+    )
+    assert category_payment.status_code == 201
+
+    jornal_result = client.get(PAYMENTS_URL, params={"q": "  JORNAL  "})
+    assert jornal_result.status_code == 200
+    assert jornal_result.json()["total"] == 2
+    assert {item["id"] for item in jornal_result.json()["items"]} == {
+        str(jornal.id),
+        str(jornalero.id),
+    }
+
+    percent_result = client.get(PAYMENTS_URL, params={"q": "%"})
+    assert percent_result.status_code == 200
+    assert [item["id"] for item in percent_result.json()["items"]] == [str(percent.id)]
+
+    underscore_result = client.get(PAYMENTS_URL, params={"q": "_"})
+    assert underscore_result.status_code == 200
+    assert [item["id"] for item in underscore_result.json()["items"]] == [str(underscore.id)]
+
+    backslash_result = client.get(PAYMENTS_URL, params={"q": "\\"})
+    assert backslash_result.status_code == 200
+    assert [item["id"] for item in backslash_result.json()["items"]] == [str(backslash.id)]
+
+    blank_ignored = client.get(PAYMENTS_URL, params={"q": "   "})
+    assert blank_ignored.status_code == 200
+    assert blank_ignored.json()["total"] == 9
+
+    too_long = client.get(PAYMENTS_URL, params={"q": "x" * 201})
+    assert too_long.status_code == 422
+    assert too_long.json()["code"] == "invalid_query"
+
+
+def test_list_combined_filters_pagination_and_other_currency(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    register_and_login(client)
+    user_id = _me_id(client)
+    category_id = _create_category(client, "Cumplen")
+    other_category_id = _create_category(client, "Otra")
+    matching_ids: list[str] = []
+    for index in range(25):
+        inserted = _insert_payment(
+            db_session,
+            user_id=user_id,
+            amount_cents=100 + index,
+            paid_on=date(2026, 3, (index % 25) + 1),
+            description=f"Cumple {index}",
+            category_id=uuid.UUID(category_id),
+        )
+        matching_ids.append(str(inserted.id))
+    _insert_payment(
+        db_session,
+        user_id=user_id,
+        paid_on=date(2026, 3, 10),
+        description="Cumple pero otra categoría",
+        category_id=uuid.UUID(other_category_id),
+    )
+    _insert_payment(
+        db_session,
+        user_id=user_id,
+        paid_on=date(2026, 4, 1),
+        description="Cumple fuera de rango",
+        category_id=uuid.UUID(category_id),
+    )
+    _insert_payment(
+        db_session,
+        user_id=user_id,
+        paid_on=date(2026, 3, 11),
+        description="No coincide",
+        category_id=uuid.UUID(category_id),
+    )
+    other_currency = _insert_payment(
+        db_session,
+        user_id=user_id,
+        currency_code="PEN",
+        paid_on=date(2026, 3, 12),
+        description="Cumple en otra moneda",
+        category_id=uuid.UUID(category_id),
+    )
+
+    params = {
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "category_id": category_id,
+        "q": "cumple",
+        "limit": 20,
+        "offset": 20,
+    }
+    second_page = client.get(PAYMENTS_URL, params=params)
+    assert second_page.status_code == 200
+    data = second_page.json()
+    assert data["total"] == 25
+    assert len(data["items"]) == 5
+    assert data["offset"] == 20
+    assert {item["id"] for item in second_page.json()["items"]}.issubset(set(matching_ids))
+    assert all(item["currency_code"] == "USD" for item in data["items"])
+    assert data["other_currency_count"] == 1
+    assert str(other_currency.id) not in {item["id"] for item in data["items"]}
+
+    first_page = client.get(PAYMENTS_URL, params={**params, "offset": 0})
+    assert first_page.status_code == 200
+    assert len(first_page.json()["items"]) == 20
+    assert first_page.json()["total"] == 25
+
+
+def test_list_sort_orders_and_invalid_sort(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    register_and_login(client)
+    user_id = _me_id(client)
+    old = _insert_payment(
+        db_session,
+        user_id=user_id,
+        amount_cents=1000,
+        paid_on=date(2026, 3, 1),
+        created_at=datetime(2026, 3, 1, 10, 0, tzinfo=UTC),
+    )
+    small = _insert_payment(
+        db_session,
+        user_id=user_id,
+        amount_cents=500,
+        paid_on=date(2026, 3, 5),
+        created_at=datetime(2026, 3, 5, 9, 0, tzinfo=UTC),
+    )
+    tie_early = _insert_payment(
+        db_session,
+        user_id=user_id,
+        amount_cents=1000,
+        paid_on=date(2026, 3, 10),
+        created_at=datetime(2026, 3, 10, 11, 0, tzinfo=UTC),
+    )
+    tie_late = _insert_payment(
+        db_session,
+        user_id=user_id,
+        amount_cents=1000,
+        paid_on=date(2026, 3, 10),
+        created_at=datetime(2026, 3, 10, 12, 0, tzinfo=UTC),
+    )
+
+    cases = {
+        None: [tie_late, tie_early, small, old],
+        "date_desc": [tie_late, tie_early, small, old],
+        "date_asc": [old, small, tie_late, tie_early],
+        "amount_desc": [tie_late, tie_early, old, small],
+        "amount_asc": [small, tie_late, tie_early, old],
+    }
+    for sort, expected in cases.items():
+        params = {} if sort is None else {"sort": sort}
+        response = client.get(PAYMENTS_URL, params=params)
+        assert response.status_code == 200, sort
+        assert [item["id"] for item in response.json()["items"]] == [
+            str(payment.id) for payment in expected
+        ], sort
+
+    invalid = client.get(PAYMENTS_URL, params={"sort": "recent"})
+    assert invalid.status_code == 422
+    assert invalid.json()["code"] == "invalid_sort"

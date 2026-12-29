@@ -64,6 +64,8 @@ export interface Payment {
   updated_at: string
 }
 
+export type PaymentSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
+
 export interface PaymentListResponse {
   items: Payment[]
   total: number
@@ -84,5 +86,70 @@ export interface DashboardSummary {
   projection_cents: number | null
   is_current_month: boolean
   recent_payments: Payment[]
+  other_currency_count: number
+}
+
+export type StatsGranularity = 'day' | 'week' | 'month'
+
+export interface BestDay {
+  date: string
+  income_cents: number
+  payment_count: number
+}
+
+export interface BestWeek {
+  iso_year: number
+  iso_week: number
+  start: string
+  end: string
+  income_cents: number
+  payment_count: number
+}
+
+export interface BestMonth {
+  month: string
+  income_cents: number
+  payment_count: number
+}
+
+export interface SeriesBucket {
+  start: string
+  end: string
+  income_cents: number
+  payment_count: number
+}
+
+export interface CategoryBreakdown {
+  category_id: string | null
+  category_name: string
+  income_cents: number
+  payment_count: number
+  percentage_hundredths: number
+}
+
+export interface StatsComparison {
+  from: string
+  to: string
+  income_cents: number
+  payment_count: number
+  difference_cents: number
+  percentage_hundredths: number | null
+}
+
+export interface StatsOverview {
+  from: string
+  to: string
+  granularity: StatsGranularity
+  currency_code: string
+  income_cents: number
+  payment_count: number
+  elapsed_days: number
+  average_daily_cents: number
+  best_day: BestDay | null
+  best_week: BestWeek | null
+  best_month: BestMonth | null
+  series: SeriesBucket[]
+  categories: CategoryBreakdown[]
+  comparison: StatsComparison
   other_currency_count: number
 }

@@ -8,6 +8,7 @@ from app.modules.categories.router import router as categories_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.meta.router import router as meta_router
 from app.modules.payments.router import router as payments_router
+from app.modules.stats.router import router as stats_router
 from app.modules.users.router import router as profile_router
 
 api_router = APIRouter()
@@ -18,3 +19,4 @@ api_router.include_router(meta_router)
 api_router.include_router(categories_router)
 api_router.include_router(payments_router)
 api_router.include_router(dashboard_router)
+api_router.include_router(stats_router)

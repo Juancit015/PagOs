@@ -49,11 +49,133 @@ export function formatMoney(cents: number, currencyCode: string): string {
   return formatter.format(cents / 100)
 }
 
+/** Formatea dinero con signo explícito para variaciones; cero sin signo. */
+export function formatSignedMoney(cents: number, currencyCode: string): string {
+  if (!Number.isSafeInteger(cents) || cents === 0) {
+    return formatMoney(cents, currencyCode)
+  }
+  const formatted = formatMoney(Math.abs(cents), currencyCode)
+  return `${cents > 0 ? '+' : '-'}${formatted}`
+}
+
+/**
+ * Formatea un porcentaje entero en centésimas de punto porcentual sin coma flotante.
+ * 7500 → "75.00 %"; con `signed`, los positivos llevan "+".
+ */
+export function formatPercentHundredths(
+  hundredths: number,
+  options: { signed?: boolean } = {},
+): string {
+  if (!Number.isSafeInteger(hundredths)) return '—'
+  const negative = hundredths < 0
+  const absolute = BigInt(Math.abs(hundredths))
+  const whole = absolute / 100n
+  const fraction = String(absolute % 100n).padStart(2, '0')
+  const sign = negative ? '-' : options.signed && hundredths > 0 ? '+' : ''
+  return `${sign}${whole.toString()}.${fraction} %`
+}
+
 /** Formatea una fecha calendario `YYYY-MM-DD` como `DD/MM/YYYY` sin pasar por UTC. */
 export function formatLocalDate(isoDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
   if (!match) return isoDate
   return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+function parseIsoParts(isoDate: string): [number, number, number] | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const check = makeUtcDate(year, month, day)
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return [year, month, day]
+}
+
+/** Construye una fecha UTC permitiendo desbordes de mes/día (comportamiento de Date). */
+function makeUtcDate(year: number, month: number, day: number): Date {
+  const date = new Date(0)
+  date.setUTCHours(0, 0, 0, 0)
+  date.setUTCFullYear(year, month - 1, day)
+  return date
+}
+
+function isoFromUtcDate(date: Date): string {
+  const year = String(date.getUTCFullYear()).padStart(4, '0')
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/** Suma (o resta) días a una fecha `YYYY-MM-DD` con aritmética calendario pura. */
+export function addDaysIso(isoDate: string, days: number): string {
+  const parts = parseIsoParts(isoDate)
+  if (!parts || !Number.isInteger(days)) return isoDate
+  const date = makeUtcDate(parts[0], parts[1], parts[2] + days)
+  return isoFromUtcDate(date)
+}
+
+/** Primer y último día del mes que contiene `isoDate`. */
+export function monthBoundsIso(isoDate: string): { from: string; to: string } {
+  const parts = parseIsoParts(isoDate)
+  if (!parts) return { from: isoDate, to: isoDate }
+  const [year, month] = parts
+  return {
+    from: isoFromUtcDate(makeUtcDate(year, month, 1)),
+    to: isoFromUtcDate(makeUtcDate(year, month + 1, 0)),
+  }
+}
+
+/** Primer y último día del mes anterior al de `isoDate`. */
+export function previousMonthBoundsIso(isoDate: string): { from: string; to: string } {
+  const parts = parseIsoParts(isoDate)
+  if (!parts) return { from: isoDate, to: isoDate }
+  const [year, month] = parts
+  return {
+    from: isoFromUtcDate(makeUtcDate(year, month - 1, 1)),
+    to: isoFromUtcDate(makeUtcDate(year, month, 0)),
+  }
+}
+
+/** Primer y último día del año de `isoDate`. */
+export function yearBoundsIso(isoDate: string): { from: string; to: string } {
+  const parts = parseIsoParts(isoDate)
+  if (!parts) return { from: isoDate, to: isoDate }
+  return {
+    from: isoFromUtcDate(makeUtcDate(parts[0], 1, 1)),
+    to: isoFromUtcDate(makeUtcDate(parts[0], 12, 31)),
+  }
+}
+
+/** Periodo de 30 días que termina en `isoDate` (incluido). */
+export function last30DaysIso(isoDate: string): { from: string; to: string } {
+  const parts = parseIsoParts(isoDate)
+  if (!parts) return { from: isoDate, to: isoDate }
+  return { from: addDaysIso(isoDate, -29), to: isoDate }
+}
+
+/** Cantidad de días calendario inclusivos entre dos fechas; null si alguna es inválida o el rango es inverso. */
+export function inclusiveDayCountIso(fromIso: string, toIso: string): number | null {
+  const fromParts = parseIsoParts(fromIso)
+  const toParts = parseIsoParts(toIso)
+  if (!fromParts || !toParts) return null
+  const fromDate = makeUtcDate(fromParts[0], fromParts[1], fromParts[2])
+  const toDate = makeUtcDate(toParts[0], toParts[1], toParts[2])
+  const days = Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000) + 1
+  return days >= 1 ? days : null
+}
+
+/** Rango legible `DD/MM/YYYY – DD/MM/YYYY`; con un solo día devuelve `DD/MM/YYYY`. */
+export function formatDateRangeIso(fromIso: string, toIso: string): string {
+  if (fromIso === toIso) return formatLocalDate(fromIso)
+  return `${formatLocalDate(fromIso)} – ${formatLocalDate(toIso)}`
 }
 
 /** Devuelve el nombre del mes en español a partir de `YYYY-MM`. */

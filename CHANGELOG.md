@@ -13,6 +13,23 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.4.0] - 2026-12-28 — Etapa 4: Historial con filtros y estadísticas
+
+### Añadido
+
+- **Filtros de ingresos (backend):** `GET /api/v1/payments` acepta `from`, `to`, `category_id` (incluye categorías propias inactivas), `q` (búsqueda parcial sin distinguir mayúsculas en la descripción, con `%`, `_` y `\` tratados como literales, máximo 200 caracteres) y `sort` (`date_desc` por defecto, `date_asc`, `amount_desc`, `amount_asc`), con errores `invalid_date_range`, `invalid_query`, `invalid_sort` y `validation_error` para un `category_id` mal formado. `total` cuenta solo los resultados filtrados y `other_currency_count` sigue siendo el total histórico sin filtrar (D-037).
+- **Estadísticas (backend):** nuevo módulo de solo lectura `stats` con `GET /api/v1/stats/overview` (`from`/`to` opcionales con máximo 366 días; sin parámetros usa el mes actual en la zona horaria del perfil; `granularity` `day`, `week` o `month`). Devuelve totales, días transcurridos, promedio diario, mejores día/semana ISO/mes con empates al más reciente, serie contigua con ceros, desglose por categoría (incluida «Sin categoría») con porcentajes enteros en centésimas redondeados half-up y comparación con el periodo anterior de igual duración. Cálculo con aritmética entera y un máximo constante de consultas sin N+1; `round_half_up_div` se extrae a `app/core/money.py`. Sin migración (D-037).
+- **Frontend — filtros en Ingresos (`/payments`):** barra con Desde, Hasta, Categoría (incluidas las inactivas propias), Buscar en descripción y Orden; estado borrador/aplicado, validación de rango en cliente, reinicio de paginación, resumen accesible «Filtros activos», «Limpiar filtros» y estado vacío diferenciado «No hay ingresos con estos filtros.» (D-038).
+- **Frontend — Estadísticas (`/stats`):** ruta protegida y entrada «Estadísticas» en el menú lateral; presets «Este mes», «Mes pasado», «Últimos 30 días», «Este año» y «Personalizado» con validación de fechas vacías, invertidas o de más de 366 días en cliente; granularidad Día/Semana/Mes; tarjetas de totales y promedio, mejores día/semana/mes, comparación con el periodo anterior, gráfico Recharts de la serie temporal con `<details>` «Ver datos de la serie» y tabla accesible, desglose por categoría con porcentajes y aviso de ingresos en otra moneda. Estados de carga, error con «Reintentar» y vacío claros (D-038).
+- **Actualización de datos:** crear, editar o eliminar ingresos y mutar categorías invalida también las consultas `['stats']`; la clave de consulta de estadísticas incluye moneda y zona horaria.
+- **Pruebas:** backend ampliado a 79 pruebas (filtros, agregados, límites de periodo, semanas/meses recortados, empates, cambio de moneda y zona horaria, aislamiento, conteo constante de SQL); frontend ampliado a 68 pruebas (formatos de fechas/porcentajes, filtros de ingresos, página de estadísticas con Recharts sustituido en jsdom, ruta protegida, navegación e invalidación); nuevo E2E `frontend/e2e/etapa-4.spec.ts` ejecutado en CI junto con `etapa-3.spec.ts`.
+
+### Cambiado
+
+- `recharts` añadido como dependencia de ejecución del frontend para el gráfico de la serie temporal (con tabla accesible equivalente).
+- Decisiones D-037 y D-038 registradas en `docs/DECISIONS.md`; `README.md`, `docs/ROADMAP.md` y `docs/ARCHITECTURE.md` actualizados.
+- Versión `0.4.0` en backend, frontend, health y documentación. Sin cambios de esquema ni migraciones.
+
 ## [0.3.1] - 2026-12-27 — Ajustes de interfaz: marca, foto de perfil y acciones claras
 
 ### Cambiado

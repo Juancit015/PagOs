@@ -43,6 +43,16 @@ function findRequest(path: string, method: string) {
   })
 }
 
+function paymentListRequests(): URL[] {
+  return vi
+    .mocked(fetch)
+    .mock.calls.map(([input]) =>
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url,
+    )
+    .filter((url) => new URL(url, 'http://localhost').pathname === '/api/v1/payments')
+    .map((url) => new URL(url, 'http://localhost'))
+}
+
 describe('Página de ingresos', () => {
   it('abre el formulario con ?nuevo=1, usa la fecha local del perfil y envía amount_cents', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -90,7 +100,7 @@ describe('Página de ingresos', () => {
     fireEvent.change(screen.getByLabelText(/Descripción/), {
       target: { value: '  Jornal diario  ' },
     })
-    fireEvent.change(screen.getByLabelText('Categoría'), {
+    fireEvent.change(within(form).getByLabelText('Categoría'), {
       target: { value: JORNAL_CATEGORY.id },
     })
     fireEvent.click(within(form).getByRole('button', { name: 'Guardar ingreso' }))
@@ -388,5 +398,157 @@ describe('Página de ingresos', () => {
 
     expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
     expect(attempts).toBe(2)
+  })
+
+  it('aplica filtros incluida una categoría inactiva, reinicia a offset 0 y muestra el resumen', async () => {
+    const inactiveCategory = OWN_CATEGORIES[1]
+    const many: Payment[] = Array.from({ length: 25 }, (_, index) => ({
+      ...PAYMENT_ONE,
+      id: `e0000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+      description: `Ingreso ${index + 1}`,
+    }))
+    routesMock(
+      paymentsRoutes({
+        'GET /api/v1/payments': (request: MockRequest) => {
+          const offset = Number(request.url.searchParams.get('offset') ?? '0')
+          if (request.url.searchParams.has('from')) {
+            return jsonResponse(paymentList([PAYMENT_ONE], { total: 1 }))
+          }
+          return jsonResponse(
+            paymentList(many.slice(offset, offset + 20), { total: 25, offset }),
+          )
+        },
+      }),
+    )
+
+    renderApp('/payments')
+
+    expect(await screen.findByText('Ingreso 1')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('Ingreso 21')).toBeInTheDocument()
+
+    const filterRegion = screen.getByRole('region', { name: 'Filtros de ingresos' })
+    expect(
+      within(filterRegion).getByRole('option', { name: 'Cursos (desactivada)' }),
+    ).toBeInTheDocument()
+
+    fireEvent.change(within(filterRegion).getByLabelText('Desde'), {
+      target: { value: '2026-12-01' },
+    })
+    fireEvent.change(within(filterRegion).getByLabelText('Hasta'), {
+      target: { value: '2026-12-31' },
+    })
+    fireEvent.change(within(filterRegion).getByLabelText('Categoría'), {
+      target: { value: inactiveCategory.id },
+    })
+    fireEvent.change(within(filterRegion).getByLabelText('Buscar en descripción'), {
+      target: { value: '  jornal  ' },
+    })
+    fireEvent.change(within(filterRegion).getByLabelText('Orden'), {
+      target: { value: 'amount_desc' },
+    })
+    fireEvent.click(within(filterRegion).getByRole('button', { name: 'Aplicar filtros' }))
+
+    await waitFor(() => {
+      const last = paymentListRequests().at(-1)
+      expect(last?.searchParams.get('from')).toBe('2026-12-01')
+      expect(last?.searchParams.get('to')).toBe('2026-12-31')
+      expect(last?.searchParams.get('category_id')).toBe(inactiveCategory.id)
+      expect(last?.searchParams.get('q')).toBe('jornal')
+      expect(last?.searchParams.get('sort')).toBe('amount_desc')
+      expect(last?.searchParams.get('offset')).toBe('0')
+      expect(last?.searchParams.get('limit')).toBe('20')
+    })
+
+    const summary = await screen.findByRole('region', { name: 'Filtros activos' })
+    expect(within(summary).getByText('Desde 01/12/2026')).toBeInTheDocument()
+    expect(within(summary).getByText('Hasta 31/12/2026')).toBeInTheDocument()
+    expect(within(summary).getByText(`Categoría: ${inactiveCategory.name}`)).toBeInTheDocument()
+    expect(within(summary).getByText('Texto: «jornal»')).toBeInTheDocument()
+    expect(within(summary).getByText('Orden: Mayor monto primero')).toBeInTheDocument()
+
+    fireEvent.click(within(filterRegion).getByRole('button', { name: 'Limpiar filtros' }))
+
+    await waitFor(() => {
+      const last = paymentListRequests().at(-1)
+      expect(last?.searchParams.has('from')).toBe(false)
+      expect(last?.searchParams.has('to')).toBe(false)
+      expect(last?.searchParams.has('category_id')).toBe(false)
+      expect(last?.searchParams.has('q')).toBe(false)
+      expect(last?.searchParams.has('sort')).toBe(false)
+      expect(last?.searchParams.get('offset')).toBe('0')
+    })
+    expect(screen.queryByRole('region', { name: 'Filtros activos' })).not.toBeInTheDocument()
+    expect(within(filterRegion).getByLabelText('Desde')).toHaveValue('')
+    expect(within(filterRegion).getByLabelText('Hasta')).toHaveValue('')
+    expect(within(filterRegion).getByLabelText('Categoría')).toHaveValue('')
+    expect(within(filterRegion).getByLabelText('Buscar en descripción')).toHaveValue('')
+    expect(within(filterRegion).getByLabelText('Orden')).toHaveValue('date_desc')
+  })
+
+  it('valida en cliente que Desde no sea posterior a Hasta sin llamar a la API', async () => {
+    routesMock(paymentsRoutes())
+
+    renderApp('/payments')
+
+    expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
+    const requestsBefore = paymentListRequests().length
+    const filterRegion = screen.getByRole('region', { name: 'Filtros de ingresos' })
+    fireEvent.change(within(filterRegion).getByLabelText('Desde'), {
+      target: { value: '2026-12-31' },
+    })
+    fireEvent.change(within(filterRegion).getByLabelText('Hasta'), {
+      target: { value: '2026-12-01' },
+    })
+    fireEvent.click(within(filterRegion).getByRole('button', { name: 'Aplicar filtros' }))
+
+    expect(
+      await within(filterRegion).findByText(
+        'La fecha «Desde» no puede ser posterior a «Hasta».',
+      ),
+    ).toBeInTheDocument()
+    expect(paymentListRequests()).toHaveLength(requestsBefore)
+    expect(screen.queryByRole('region', { name: 'Filtros activos' })).not.toBeInTheDocument()
+  })
+
+  it('muestra estado vacío filtrado con Limpiar filtros y conserva acciones únicas', async () => {
+    let filtered = false
+    routesMock(
+      paymentsRoutes({
+        'GET /api/v1/payments': (request: MockRequest) => {
+          const hasFilters = request.url.searchParams.has('category_id')
+          filtered = hasFilters
+          return jsonResponse(
+            hasFilters ? paymentList([]) : paymentList([PAYMENT_ONE]),
+          )
+        },
+      }),
+    )
+
+    renderApp('/payments')
+
+    expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
+    const filterRegion = screen.getByRole('region', { name: 'Filtros de ingresos' })
+    fireEvent.change(within(filterRegion).getByLabelText('Categoría'), {
+      target: { value: JORNAL_CATEGORY.id },
+    })
+    fireEvent.click(within(filterRegion).getByRole('button', { name: 'Aplicar filtros' }))
+
+    const listing = screen.getByRole('region', { name: 'Listado de ingresos' })
+    expect(await within(listing).findByText('No hay ingresos con estos filtros.')).toBeInTheDocument()
+    expect(filtered).toBe(true)
+    expect(within(listing).queryByText('Aún no tienes ingresos.')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Registrar ingreso' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Categorías' })).toBeInTheDocument()
+
+    fireEvent.click(within(listing).getByRole('button', { name: 'Limpiar filtros' }))
+
+    expect(await within(listing).findByText('Jornal de obra')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Filtros activos' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      const last = paymentListRequests().at(-1)
+      expect(last?.searchParams.has('category_id')).toBe(false)
+      expect(last?.searchParams.get('offset')).toBe('0')
+    })
   })
 })

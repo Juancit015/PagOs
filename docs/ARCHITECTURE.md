@@ -71,6 +71,8 @@ Cada módulo de `app/modules/<modulo>/` contiene:
 
 Dirección de dependencias: `router → service → repository`. Los módulos **no** importan el `repository` de otro módulo; si necesitan datos ajenos, llaman a su `service`. `core/` no importa módulos. Las herramientas de IA viven en `modules/ai/tools/` y llaman a servicios de dominio (`payments`, `stats`, etc.) con el `user_id` de la sesión.
 
+El módulo `stats` es de solo lectura y no tiene `models.py` ni `repository.py`: `stats.service` orquesta el perfil y las funciones agregadas que expone `payments.service` (`daily_totals`, `categories_breakdown`, `month_totals`, `count_other_currency_payments`), de modo que las consultas sobre `payments` y `categories` siguen viviendo en `payments/repository.py`. El resumen se calcula con una cantidad constante de consultas (sin N+1 por bucket ni por categoría). La aritmética de redondeo half-up compartida vive en `app/core/money.py`.
+
 ## 3. Frontend
 
 - `features/<nombre>/` agrupa `api.ts`, `components/`, `hooks/`, `pages/`.
@@ -90,7 +92,7 @@ Prefijo `/api/v1`. JSON en UTF-8. Fechas `YYYY-MM-DD`. Paginación `limit` (máx
 | Perfil | `GET /profile`, `PATCH /profile`, `PUT /profile/avatar`, `DELETE /profile/avatar`, `GET /profile/avatar` (imagen) |
 | Meta | `GET /meta/currencies`, `GET /meta/occupations` |
 | Categorías | `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `DELETE /categories/{id}` |
-| Pagos | `GET /payments?from&to&category_id&q&limit&offset`, `POST /payments`, `GET /payments/{id}`, `PATCH /payments/{id}`, `DELETE /payments/{id}` |
+| Pagos | `GET /payments?from&to&category_id&q&sort&limit&offset`, `POST /payments`, `GET /payments/{id}`, `PATCH /payments/{id}`, `DELETE /payments/{id}` |
 | Dashboard | `GET /dashboard/summary?month=YYYY-MM` |
 | Estadísticas | `GET /stats/overview?from&to&granularity=day\|week\|month` |
 | Importaciones | `POST /imports` (multipart), `GET /imports`, `GET /imports/{id}`, `GET /imports/{id}/rows`, `PUT /imports/{id}/mapping`, `POST /imports/{id}/confirm`, `DELETE /imports/{id}` |
@@ -98,6 +100,10 @@ Prefijo `/api/v1`. JSON en UTF-8. Fechas `YYYY-MM-DD`. Paginación `limit` (máx
 | IA (admin) | `GET /ai/config`, `PUT /ai/config/{provider}`, `DELETE /ai/config/{provider}`, `POST /ai/config/{provider}/test`, `PUT /ai/config/active` |
 
 Reglas de estado: crear = 201; eliminar = 204; conflicto (p. ej. confirmar importación dos veces) = 409; sin sesión = 401; sin permiso = 403; recurso de otro usuario = 404 (no revelar que existe).
+
+En `GET /payments`, los filtros opcionales `from`/`to` (`paid_on` inclusive, límites abiertos), `category_id` y `q` (texto en `description`) se combinan con Y y afectan a `items` y `total`; `sort` admite `date_desc` (defecto), `date_asc`, `amount_desc` y `amount_asc`. `other_currency_count` sigue siendo el total histórico en otras monedas, sin filtrar.
+
+En `GET /stats/overview`, sin `from`/`to` se usa el mes calendario actual en la zona horaria del perfil; el rango máximo es de 366 días inclusive y `granularity` admite `day` (defecto), `week` (semanas ISO de lunes a domingo recortadas al rango) y `month` (meses calendario recortados). Los montos son enteros de céntimos y los porcentajes enteros en centésimas de punto porcentual (`10000 = 100 %`), calculados con aritmética entera y redondeo half-up.
 
 ## 5. Modelo de datos
 

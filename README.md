@@ -2,7 +2,7 @@
 
 Sistema web open source de gestión de ingresos personales para trabajadores independientes y pequeños emprendedores que cobran día a día.
 
-> **Estado:** Etapa 3 completada — ingresos, categorías y dashboard. Versión `0.3.1` con registro de ingresos, lista paginada con edición y borrado confirmado, categorías del sistema y propias, dashboard mensual con promedio y proyección estimada, y ajustes de interfaz (favicon en el menú colapsado, foto de perfil en la barra lateral, una acción principal por pantalla y saludo con emoji); pruebas E2E con Playwright en CI. Siguiente: Etapa 4 (historial y estadísticas). Ver [hoja de ruta](docs/ROADMAP.md).
+> **Estado:** Etapa 4 completada — historial con filtros y estadísticas. Versión `0.4.0` con filtros combinables en Ingresos (fechas, categoría, texto y orden), página de Estadísticas con periodos predefinidos y personalizados, granularidad por día/semana/mes, mejores periodos, comparación con el periodo anterior, gráfico de serie temporal con tabla accesible y desglose por categoría; pruebas unitarias y E2E con Playwright en CI. Siguiente: Etapa 5 (importación CSV/XLSX). Ver [hoja de ruta](docs/ROADMAP.md).
 
 ## Qué es PagOs
 
@@ -10,12 +10,13 @@ PagOs permite registrar los ingresos que recibes cada día, ver un dashboard con
 
 La app habla siempre de **ingresos** en su interfaz; "PagOs" queda como marca del producto.
 
-## Funcionalidades disponibles (versión 0.3.1)
+## Funcionalidades disponibles (versión 0.4.0)
 
 - **Cuentas y perfil:** registro con nombre de usuario, sesión con cookie `HttpOnly`, perfil editable con oficio, moneda (`USD` por defecto), zona horaria, foto de avatar y cambio de contraseña.
 - **Dashboard (`/`):** ingresos del mes, cantidad de ingresos, promedio diario, proyección mensual etiquetada como estimación, actividad reciente, estado vacío y aviso cuando hay ingresos en otra moneda.
-- **Ingresos (`/payments`):** registro rápido con monto, fecha local, descripción opcional y categoría; lista paginada de 20 por página; edición; eliminación con confirmación en línea; y panel desplegable de **categorías** con seis categorías del sistema y categorías propias (crear, renombrar, eliminar o desactivar si tienen ingresos).
-- **Cálculo en el servidor:** montos en céntimos enteros y métricas con aritmética entera y redondeo half-up para evitar errores de coma flotante.
+- **Ingresos (`/payments`):** registro rápido con monto, fecha local, descripción opcional y categoría; lista paginada de 20 por página; edición; eliminación con confirmación en línea; y panel desplegable de **categorías** con seis categorías del sistema y categorías propias (crear, renombrar, eliminar o desactivar si tienen ingresos). Incluye **filtros combinables** por rango de fechas, categoría (también inactivas propias), texto en la descripción y orden (fecha o monto), con resumen de filtros activos, limpieza y estados vacíos claros.
+- **Estadísticas (`/stats`):** periodo «Este mes», «Mes pasado», «Últimos 30 días», «Este año» o personalizado (máximo 366 días, con validación en cliente), granularidad por día, semana o mes, tarjetas de totales y promedio diario, mejores día/semana/mes, comparación con el periodo anterior de igual duración, gráfico de serie temporal con Recharts y tabla accesible «Ver datos de la serie», desglose por categoría con porcentajes y aviso de ingresos en otra moneda.
+- **Cálculo en el servidor:** montos en céntimos enteros y métricas con aritmética entera y redondeo half-up para evitar errores de coma flotante; las estadísticas se resuelven con un número constante de consultas SQL.
 - **Interfaz:** menú lateral colapsado con el favicon oficial de PagOs, foto de perfil en la barra lateral junto a «Salir» (con la inicial como respaldo), una única acción principal «Registrar ingreso» en Inicio e Ingresos —conservando el panel de «Categorías»— y saludo con emoji en el dashboard.
 
 ## Alcance de la v1 (resumen)
@@ -46,9 +47,10 @@ Abre **<http://localhost:5173>**. Si aún no hay sesión, te llevará a la panta
 **Primer uso:**
 1. Entra en **Crear cuenta** (`/register`) y registra tu nombre, usuario y contraseña (mínimo 8 caracteres). El usuario admite de 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
 2. Inicia sesión en `/login` con tu usuario y contraseña. El registro no abre sesión automáticamente. Puedes mostrar u ocultar la contraseña con el botón del ojo.
-3. En **Inicio** verás tu dashboard. Entra en **Ingresos** (`/payments`) y pulsa **Registrar ingreso** para añadir tu primer cobro; el dashboard se actualiza al volver a Inicio. Desde el botón **Categorías** puedes gestionar tus propias categorías.
-4. Ve a **Perfil** para personalizar tu nombre, oficio, moneda, zona horaria y foto.
-5. Al terminar, pulsa **Salir**. Tu sesión se guarda en una cookie `HttpOnly` y tu contraseña con Argon2id; la foto se recorta a 512×512 y se guarda como WebP sin metadatos.
+3. En **Inicio** verás tu dashboard. Entra en **Ingresos** (`/payments`) y pulsa **Registrar ingreso** para añadir tu primer cobro; el dashboard se actualiza al volver a Inicio. Desde el botón **Categorías** puedes gestionar tus propias categorías y en la barra de filtros puedes acotar el listado por fechas, categoría, texto y orden.
+4. Entra en **Estadísticas** (`/stats`) para revisar totales, mejores periodos, comparación con el periodo anterior, la serie temporal por día, semana o mes y el desglose por categoría.
+5. Ve a **Perfil** para personalizar tu nombre, oficio, moneda, zona horaria y foto.
+6. Al terminar, pulsa **Salir**. Tu sesión se guarda en una cookie `HttpOnly` y tu contraseña con Argon2id; la foto se recorta a 512×512 y se guarda como WebP sin metadatos.
 
 El **primer usuario registrado** de la instalación es el administrador (podrá configurar la IA a partir de la Etapa 6; nunca ve datos financieros de otros usuarios).
 
@@ -56,7 +58,7 @@ El **primer usuario registrado** de la instalación es el administrador (podrá 
 |---|---|---|
 | Frontend (Vite) | <http://localhost:5173> | Proxy de `/api` hacia el backend |
 | Backend (FastAPI) | <http://localhost:8000> | Documentación interactiva en <http://localhost:8000/docs> |
-| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.3.1"}` |
+| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.4.0"}` |
 | PostgreSQL 17 | `localhost:5432` | Datos persistentes en el volumen `pagos_pgdata` |
 
 `docker compose` funciona sin `.env` gracias a valores por defecto. Si quieres personalizar algo, copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`). **Nunca subas `.env` a git.**
@@ -138,7 +140,7 @@ npm run test:e2e
 docker compose -p pagos-e2e down -v --remove-orphans
 ```
 
-El flujo E2E actual (`frontend/e2e/etapa-3.spec.ts`) cubre registro → inicio de sesión → dashboard vacío → registro de un ingreso → dashboard con el monto y la actividad reciente.
+Los flujos E2E actuales (`frontend/e2e/etapa-3.spec.ts` y `frontend/e2e/etapa-4.spec.ts`) cubren registro → inicio de sesión → dashboard → registro de ingresos → filtros en Ingresos → página de Estadísticas con periodo personalizado, granularidad, gráfico, tabla de serie, desglose por categoría y estado vacío de un rango sin datos.
 
 ## Estructura del repositorio
 
@@ -157,15 +159,16 @@ PagOs/
 │  │  │  ├─ users/            # perfil y avatar
 │  │  │  ├─ meta/             # monedas y oficios
 │  │  │  ├─ categories/       # categorías del sistema y propias
-│  │  │  ├─ payments/         # ingresos y agregados para el dashboard
+│  │  │  ├─ payments/         # ingresos, filtros y agregados para dashboard y estadísticas
 │  │  │  ├─ dashboard/        # resumen mensual (sin tabla ni repositorio propios)
+│  │  │  ├─ stats/            # resumen estadístico (sin tabla ni repositorio propios)
 │  │  │  └─ settings/         # app_settings
 │  │  └─ models_registry.py   # registra todos los modelos para Alembic
-│  ├─ tests/                  # pytest: auth, perfil, categorías, ingresos, dashboard y aislamiento
+│  ├─ tests/                  # pytest: auth, perfil, categorías, ingresos, dashboard, estadísticas y aislamiento
 │  ├─ Dockerfile
 │  └─ pyproject.toml
 ├─ frontend/
-│  ├─ e2e/                    # prueba Playwright del flujo registro → ingreso → dashboard
+│  ├─ e2e/                    # pruebas Playwright de las etapas 3 y 4
 │  ├─ playwright.config.ts
 │  ├─ src/
 │  │  ├─ App.tsx              # proveedores (Query, Router, Auth) y rutas
@@ -174,7 +177,8 @@ PagOs/
 │  │  │  ├─ auth/             # login, registro, sesión y API
 │  │  │  ├─ profile/          # perfil, avatar, cambio de contraseña
 │  │  │  ├─ dashboard/        # dashboard del mes y su API
-│  │  │  ├─ payments/         # formulario, lista paginada y API de ingresos
+│  │  │  ├─ payments/         # formulario, lista paginada con filtros y API de ingresos
+│  │  │  ├─ stats/            # página de estadísticas, gráfico y API
 │  │  │  ├─ categories/       # panel de categorías y API
 │  │  │  └─ about/            # acerca de PagOs
 │  │  ├─ shared/              # cliente HTTP, tipos, formatos (dinero/fechas), UI y versión
@@ -203,7 +207,7 @@ El backend organiza cada dominio en `backend/app/modules/<modulo>/` con capas `r
 
 ## Stack
 
-- **Frontend:** React 19 + TypeScript + Vite 8, Tailwind CSS 4, React Router, TanStack Query, React Hook Form + Zod (Recharts se añadirá en la Etapa 4).
+- **Frontend:** React 19 + TypeScript + Vite 8, Tailwind CSS 4, React Router, TanStack Query, React Hook Form + Zod y Recharts.
 - **Backend:** Python 3.13 con FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, gestionado con `uv`; Argon2id (`pwdlib`), PyJWT y Pillow.
 - **Base de datos:** PostgreSQL 17.
 - **Calidad:** ruff, mypy, pytest, oxlint, Vitest, Playwright, GitHub Actions.
@@ -217,7 +221,7 @@ El backend organiza cada dominio en `backend/app/modules/<modulo>/` con capas `r
 | 1 | 0.1.0 | Esqueleto del monorepo, Docker Compose y CI | ✅ |
 | 2 | 0.2.0 | Cuentas, sesión y perfil | ✅ |
 | 3 | 0.3.0 | Pagos y dashboard | ✅ |
-| 4 | 0.4.0 | Historial y estadísticas | Pendiente |
+| 4 | 0.4.0 | Historial y estadísticas | ✅ |
 | 5 | 0.5.0 | Importación CSV/XLSX con vista previa y confirmación | Pendiente |
 | 6 | 0.6.0 | PAGOs AI en modo lectura (chat + herramientas) | Pendiente |
 | 7 | 1.0.0 | Acciones de IA con confirmación, pulido y release | Pendiente |

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { APP_VERSION } from './shared/version'
@@ -11,7 +12,18 @@ import {
   paymentsRoutes,
   renderApp,
   routesMock,
+  statsRoutes,
 } from './test/apiMock'
+
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  BarChart: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Bar: () => null,
+  CartesianGrid: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  Tooltip: () => null,
+}))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -37,6 +49,17 @@ describe('App', () => {
     })
 
     renderApp('/payments')
+
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+  })
+
+  it('protege /stats y redirige a iniciar sesión sin sesión activa', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () =>
+        errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
+    })
+
+    renderApp('/stats')
 
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })
@@ -67,6 +90,7 @@ describe('App', () => {
     expect(nav).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Ingresos' })).toHaveAttribute('href', '/payments')
+    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute('href', '/stats')
     expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/profile')
     expect(screen.getByRole('link', { name: 'Acerca de' })).toHaveAttribute('href', '/about')
     expect(screen.getAllByText(`PagOs v${APP_VERSION} · Licencia MIT`).length).toBeGreaterThan(0)
@@ -163,5 +187,26 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ingresos' })).toBeInTheDocument()
     expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
+  })
+
+  it('navega a /stats desde el menú, marca la entrada activa y muestra estadísticas', async () => {
+    routesMock({ ...dashboardRoutes(), ...statsRoutes() })
+
+    renderApp('/')
+
+    await screen.findByRole('heading', { name: 'Hola, Ana Pérez 👋' })
+    fireEvent.click(screen.getByRole('link', { name: 'Estadísticas' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Estadísticas' }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('region', { name: 'Totales del periodo' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
   })
 })

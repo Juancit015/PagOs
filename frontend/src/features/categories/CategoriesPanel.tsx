@@ -62,6 +62,7 @@ export default function CategoriesPanel() {
     void queryClient.invalidateQueries({ queryKey: ['categories'] })
     void queryClient.invalidateQueries({ queryKey: ['payments'] })
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    void queryClient.invalidateQueries({ queryKey: ['stats'] })
   }
 
   const createMutation = useMutation({
