@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
 import { ApiError } from '../../shared/api/client'
 import { Alert } from '../../shared/ui/Alert'
 import { PasswordInput } from '../../shared/ui/PasswordInput'
+import PasswordRequirements from '../../shared/ui/PasswordRequirements'
 import {
   errorClass,
   inputClass,
@@ -15,6 +16,7 @@ import {
 } from '../../shared/ui/styles'
 import { AuthShell } from './AuthShell'
 import { registerUser } from './api'
+import { evaluatePasswordRequirements, newPasswordSchema } from './passwordPolicy'
 
 const registerSchema = z
   .object({
@@ -31,10 +33,7 @@ const registerSchema = z
         /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}$/,
         'El usuario debe tener entre 3 y 30 caracteres y usar solo letras, números, punto, guion o guion bajo.',
       ),
-    password: z
-      .string()
-      .min(8, 'La contraseña debe tener al menos 8 caracteres.')
-      .max(128, 'La contraseña no puede superar 128 caracteres.'),
+    password: newPasswordSchema(),
     confirm_password: z.string().min(1, 'Repite tu contraseña.'),
   })
   .refine((values) => values.password === values.confirm_password, {
@@ -49,6 +48,7 @@ export default function RegisterPage() {
   const [serverError, setServerError] = useState<string | null>(null)
 
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -61,6 +61,13 @@ export default function RegisterPage() {
       confirm_password: '',
     },
   })
+
+  const passwordValue = useWatch({ control, name: 'password' })
+  const confirmPasswordValue = useWatch({ control, name: 'confirm_password' })
+  const passwordRequirements = evaluatePasswordRequirements(
+    passwordValue ?? '',
+    confirmPasswordValue ?? '',
+  )
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)
@@ -153,13 +160,14 @@ export default function RegisterPage() {
             autoComplete="new-password"
             placeholder="Mínimo 8 caracteres"
             className="mt-1"
-            aria-describedby="register-password-help"
+            aria-describedby="register-password-requirements"
             aria-invalid={errors.password ? 'true' : 'false'}
             {...register('password')}
           />
-          <p id="register-password-help" className="mt-1 text-xs text-slate-500">
-            Entre 8 y 128 caracteres.
-          </p>
+          <PasswordRequirements
+            id="register-password-requirements"
+            requirements={passwordRequirements}
+          />
           {errors.password && (
             <p className={errorClass}>{errors.password.message}</p>
           )}
@@ -174,6 +182,7 @@ export default function RegisterPage() {
             autoComplete="new-password"
             placeholder="Escribe la contraseña otra vez"
             className="mt-1"
+            aria-describedby="register-password-requirements"
             aria-invalid={errors.confirm_password ? 'true' : 'false'}
             {...register('confirm_password')}
           />

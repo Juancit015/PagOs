@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { chooseSelectOption } from './helpers.js'
+
 const PASSWORD = 'ClaveSegura123'
 
 function isoDateInLima(date = new Date()): string {
@@ -62,7 +64,10 @@ test('filtros de ingresos y estadísticas de la Etapa 4', async ({ page }) => {
     await form.getByLabel(/Monto/).fill(amount)
     await form.getByLabel('Fecha', { exact: true }).fill(paidOn)
     await form.getByLabel(/Descripción/).fill(description)
-    await form.getByLabel('Categoría').selectOption({ label: category })
+    await chooseSelectOption(
+      form.getByRole('combobox', { name: 'Categoría', exact: true }),
+      category,
+    )
     await form.getByRole('button', { name: 'Guardar ingreso' }).click()
     await expect(page.getByText('Ingreso registrado.')).toBeVisible()
     await expect(form).toHaveCount(0)
@@ -79,13 +84,19 @@ test('filtros de ingresos y estadísticas de la Etapa 4', async ({ page }) => {
   const filterSection = page.getByRole('region', { name: 'Filtros de ingresos' })
   await filterSection.getByLabel('Desde', { exact: true }).fill(earlier)
   await filterSection.getByLabel('Hasta', { exact: true }).fill(today)
-  await filterSection.getByLabel('Categoría', { exact: true }).selectOption({
-    label: 'Servicios',
-  })
+  await chooseSelectOption(
+    filterSection.getByRole('combobox', { name: 'Categoría', exact: true }),
+    'Servicios',
+  )
   await filterSection.getByLabel('Buscar en descripción').fill(`Servicios E2E ${suffix}`)
-  await filterSection.getByLabel('Orden', { exact: true }).selectOption({
-    label: 'Mayor monto primero',
-  })
+  const sortTrigger = filterSection.getByRole('combobox', { name: 'Orden', exact: true })
+  await sortTrigger.focus()
+  await sortTrigger.press('ArrowDown')
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await sortTrigger.press('ArrowDown')
+  await sortTrigger.press('ArrowDown')
+  await sortTrigger.press('Enter')
+  await expect(sortTrigger).toContainText('Mayor monto primero')
   await filterSection.getByRole('button', { name: 'Aplicar filtros' }).click()
 
   const activeFilters = page.getByRole('region', { name: 'Filtros activos' })

@@ -2,10 +2,14 @@
 
 from datetime import timedelta
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import create_access_token
+from app.core.security import create_access_token, hash_password
+from app.modules.users.models import User
 from tests.support import DEFAULT_PASSWORD, DEFAULT_USERNAME, login, register
 
 
@@ -51,6 +55,46 @@ def test_register_rejects_weak_and_too_long_passwords(client: TestClient) -> Non
     too_long = register(client, "ana", password="x" * 129)
     assert too_long.status_code == 422
     assert too_long.json()["code"] == "validation_error"
+
+
+@pytest.mark.parametrize(
+    ("password", "expected_message"),
+    [
+        ("ClaveSegura", "al menos un número"),
+        ("clavesegura123", "al menos una letra mayúscula"),
+        ("CLAVESEGURA123", "al menos una letra minúscula"),
+        ("Corta1A", "al menos 8 caracteres"),
+        ("A1a" + "x" * 126, "128 caracteres"),
+    ],
+)
+def test_register_rejects_passwords_missing_requirements(
+    client: TestClient,
+    password: str,
+    expected_message: str,
+) -> None:
+    response = register(client, "ana", password=password)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
+    assert expected_message in response.json()["message"]
+
+
+def test_login_allows_existing_password_without_new_complexity(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    assert register(client).status_code == 201
+    db_session.execute(
+        update(User)
+        .where(User.username == DEFAULT_USERNAME)
+        .values(password_hash=hash_password("debil"))
+    )
+    db_session.flush()
+
+    logged_in = login(client, DEFAULT_USERNAME, "debil")
+
+    assert logged_in.status_code == 200
+    assert logged_in.json()["username"] == DEFAULT_USERNAME
 
 
 def test_register_rejects_invalid_username_and_blank_name(client: TestClient) -> None:
@@ -195,6 +239,34 @@ def test_change_password_requires_current_and_replaces_it(client: TestClient) ->
     assert client.post("/api/v1/auth/logout").status_code == 204
     assert login(client, DEFAULT_USERNAME, DEFAULT_PASSWORD).status_code == 401
     assert login(client, DEFAULT_USERNAME, "NuevaClave456").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("password", "expected_message"),
+    [
+        ("ClaveSegura", "al menos un número"),
+        ("clavesegura123", "al menos una letra mayúscula"),
+        ("CLAVESEGURA123", "al menos una letra minúscula"),
+        ("Corta1A", "al menos 8 caracteres"),
+        ("A1a" + "x" * 126, "128 caracteres"),
+    ],
+)
+def test_change_password_rejects_passwords_missing_requirements(
+    client: TestClient,
+    password: str,
+    expected_message: str,
+) -> None:
+    assert register(client).status_code == 201
+    assert login(client).status_code == 200
+
+    response = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": DEFAULT_PASSWORD, "new_password": password},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
+    assert expected_message in response.json()["message"]
 
 
 def test_login_rate_limit_blocks_after_failures(client: TestClient) -> None:

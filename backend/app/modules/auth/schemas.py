@@ -26,6 +26,12 @@ def _validate_new_password(value: str) -> str:
         raise ValueError("La contraseña debe tener al menos 8 caracteres.")
     if len(value) > 128:
         raise ValueError("La contraseña no puede superar 128 caracteres.")
+    if not re.search(r"[A-Z]", value):
+        raise ValueError("La contraseña debe incluir al menos una letra mayúscula.")
+    if not re.search(r"[a-z]", value):
+        raise ValueError("La contraseña debe incluir al menos una letra minúscula.")
+    if not re.search(r"[0-9]", value):
+        raise ValueError("La contraseña debe incluir al menos un número.")
     return value
 
 

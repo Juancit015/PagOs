@@ -13,6 +13,7 @@ import {
   routesMock,
   type MockRequest,
 } from '../../test/apiMock'
+import { chooseSelectOption, openSelectMenu } from '../../test/selectMenu'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -100,9 +101,13 @@ describe('Página de ingresos', () => {
     fireEvent.change(screen.getByLabelText(/Descripción/), {
       target: { value: '  Jornal diario  ' },
     })
-    fireEvent.change(within(form).getByLabelText('Categoría'), {
-      target: { value: JORNAL_CATEGORY.id },
-    })
+    await waitFor(() =>
+      expect(within(form).getByRole('combobox', { name: 'Categoría' })).toBeEnabled(),
+    )
+    chooseSelectOption(
+      within(form).getByRole('combobox', { name: 'Categoría' }),
+      JORNAL_CATEGORY.name,
+    )
     fireEvent.click(within(form).getByRole('button', { name: 'Guardar ingreso' }))
 
     await waitFor(() =>
@@ -205,11 +210,15 @@ describe('Página de ingresos', () => {
     expect(within(form).getByLabelText(/Monto/)).toHaveValue('125.00')
     expect(within(form).getByLabelText('Fecha')).toHaveValue('2026-12-20')
     expect(within(form).getByLabelText(/Descripción/)).toHaveValue('Curso de albañilería')
-    const categorySelect = within(form).getByLabelText('Categoría') as HTMLSelectElement
-    expect(categorySelect.value).toBe(inactiveCategory.id)
+    const categoryTrigger = within(form).getByRole('combobox', { name: 'Categoría' })
+    expect(categoryTrigger).toHaveTextContent(`${inactiveCategory.name} (desactivada)`)
+    const categoryList = openSelectMenu(categoryTrigger)
     expect(
-      within(form).getByRole('option', { name: `${inactiveCategory.name} (desactivada)` }),
-    ).toBeInTheDocument()
+      within(categoryList).getByRole('option', {
+        name: `${inactiveCategory.name} (desactivada)`,
+      }),
+    ).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(categoryTrigger, { key: 'Escape' })
 
     fireEvent.change(within(form).getByLabelText(/Monto/), { target: { value: '130,50' } })
     fireEvent.change(within(form).getByLabelText(/Descripción/), {
@@ -428,9 +437,13 @@ describe('Página de ingresos', () => {
     expect(await screen.findByText('Ingreso 21')).toBeInTheDocument()
 
     const filterRegion = screen.getByRole('region', { name: 'Filtros de ingresos' })
+    const categoryFilter = within(filterRegion).getByRole('combobox', { name: 'Categoría' })
+    await waitFor(() => expect(categoryFilter).toBeEnabled())
+    const categoryList = openSelectMenu(categoryFilter)
     expect(
-      within(filterRegion).getByRole('option', { name: 'Cursos (desactivada)' }),
+      within(categoryList).getByRole('option', { name: 'Cursos (desactivada)' }),
     ).toBeInTheDocument()
+    fireEvent.keyDown(categoryFilter, { key: 'Escape' })
 
     fireEvent.change(within(filterRegion).getByLabelText('Desde'), {
       target: { value: '2026-12-01' },
@@ -438,15 +451,14 @@ describe('Página de ingresos', () => {
     fireEvent.change(within(filterRegion).getByLabelText('Hasta'), {
       target: { value: '2026-12-31' },
     })
-    fireEvent.change(within(filterRegion).getByLabelText('Categoría'), {
-      target: { value: inactiveCategory.id },
-    })
+    chooseSelectOption(categoryFilter, `${inactiveCategory.name} (desactivada)`)
     fireEvent.change(within(filterRegion).getByLabelText('Buscar en descripción'), {
       target: { value: '  jornal  ' },
     })
-    fireEvent.change(within(filterRegion).getByLabelText('Orden'), {
-      target: { value: 'amount_desc' },
-    })
+    chooseSelectOption(
+      within(filterRegion).getByRole('combobox', { name: 'Orden' }),
+      'Mayor monto primero',
+    )
     fireEvent.click(within(filterRegion).getByRole('button', { name: 'Aplicar filtros' }))
 
     await waitFor(() => {
@@ -481,9 +493,13 @@ describe('Página de ingresos', () => {
     expect(screen.queryByRole('region', { name: 'Filtros activos' })).not.toBeInTheDocument()
     expect(within(filterRegion).getByLabelText('Desde')).toHaveValue('')
     expect(within(filterRegion).getByLabelText('Hasta')).toHaveValue('')
-    expect(within(filterRegion).getByLabelText('Categoría')).toHaveValue('')
+    expect(within(filterRegion).getByRole('combobox', { name: 'Categoría' })).toHaveTextContent(
+      'Todas las categorías',
+    )
     expect(within(filterRegion).getByLabelText('Buscar en descripción')).toHaveValue('')
-    expect(within(filterRegion).getByLabelText('Orden')).toHaveValue('date_desc')
+    expect(within(filterRegion).getByRole('combobox', { name: 'Orden' })).toHaveTextContent(
+      'Más recientes primero',
+    )
   })
 
   it('valida en cliente que Desde no sea posterior a Hasta sin llamar a la API', async () => {
@@ -529,9 +545,9 @@ describe('Página de ingresos', () => {
 
     expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
     const filterRegion = screen.getByRole('region', { name: 'Filtros de ingresos' })
-    fireEvent.change(within(filterRegion).getByLabelText('Categoría'), {
-      target: { value: JORNAL_CATEGORY.id },
-    })
+    const categoryFilter = within(filterRegion).getByRole('combobox', { name: 'Categoría' })
+    await waitFor(() => expect(categoryFilter).toBeEnabled())
+    chooseSelectOption(categoryFilter, JORNAL_CATEGORY.name)
     fireEvent.click(within(filterRegion).getByRole('button', { name: 'Aplicar filtros' }))
 
     const listing = screen.getByRole('region', { name: 'Listado de ingresos' })

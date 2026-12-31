@@ -2,7 +2,7 @@
 
 Sistema web open source de gestión de ingresos personales para trabajadores independientes y pequeños emprendedores que cobran día a día.
 
-> **Estado:** Etapa 4 completada — historial con filtros y estadísticas. Versión `0.4.0` con filtros combinables en Ingresos (fechas, categoría, texto y orden), página de Estadísticas con periodos predefinidos y personalizados, granularidad por día/semana/mes, mejores periodos, comparación con el periodo anterior, gráfico de serie temporal con tabla accesible y desglose por categoría; pruebas unitarias y E2E con Playwright en CI. Siguiente: Etapa 5 (importación CSV/XLSX). Ver [hoja de ruta](docs/ROADMAP.md).
+> **Estado:** Etapa 4 completada — historial con filtros y estadísticas. Versión `0.4.2` con filtros combinables en Ingresos (fechas, categoría, texto y orden), página de Estadísticas con periodos predefinidos y personalizados, granularidad por día/semana/mes, mejores periodos, comparación con el periodo anterior, gráfico de serie temporal con tabla accesible y desglose por categoría; menús desplegables personalizados y accesibles que sustituyen a los selects nativos en Perfil e Ingresos; requisitos de contraseña con checklist accesible en tiempo real en Registro y Perfil; pruebas unitarias y E2E con Playwright en CI. Siguiente: Etapa 5 (importación CSV/XLSX). Ver [hoja de ruta](docs/ROADMAP.md).
 
 ## Qué es PagOs
 
@@ -10,14 +10,14 @@ PagOs permite registrar los ingresos que recibes cada día, ver un dashboard con
 
 La app habla siempre de **ingresos** en su interfaz; "PagOs" queda como marca del producto.
 
-## Funcionalidades disponibles (versión 0.4.0)
+## Funcionalidades disponibles (versión 0.4.2)
 
-- **Cuentas y perfil:** registro con nombre de usuario, sesión con cookie `HttpOnly`, perfil editable con oficio, moneda (`USD` por defecto), zona horaria, foto de avatar y cambio de contraseña.
+- **Cuentas y perfil:** registro con nombre de usuario, sesión con cookie `HttpOnly`, perfil editable con oficio, moneda (`USD` por defecto), zona horaria, foto de avatar y cambio de contraseña. Las contraseñas nuevas exigen 8–128 caracteres con mayúscula, minúscula y número, y se acompañan de una checklist accesible en tiempo real en Registro y Perfil.
 - **Dashboard (`/`):** ingresos del mes, cantidad de ingresos, promedio diario, proyección mensual etiquetada como estimación, actividad reciente, estado vacío y aviso cuando hay ingresos en otra moneda.
 - **Ingresos (`/payments`):** registro rápido con monto, fecha local, descripción opcional y categoría; lista paginada de 20 por página; edición; eliminación con confirmación en línea; y panel desplegable de **categorías** con seis categorías del sistema y categorías propias (crear, renombrar, eliminar o desactivar si tienen ingresos). Incluye **filtros combinables** por rango de fechas, categoría (también inactivas propias), texto en la descripción y orden (fecha o monto), con resumen de filtros activos, limpieza y estados vacíos claros.
 - **Estadísticas (`/stats`):** periodo «Este mes», «Mes pasado», «Últimos 30 días», «Este año» o personalizado (máximo 366 días, con validación en cliente), granularidad por día, semana o mes, tarjetas de totales y promedio diario, mejores día/semana/mes, comparación con el periodo anterior de igual duración, gráfico de serie temporal con Recharts y tabla accesible «Ver datos de la serie», desglose por categoría con porcentajes y aviso de ingresos en otra moneda.
 - **Cálculo en el servidor:** montos en céntimos enteros y métricas con aritmética entera y redondeo half-up para evitar errores de coma flotante; las estadísticas se resuelven con un número constante de consultas SQL.
-- **Interfaz:** menú lateral colapsado con el favicon oficial de PagOs, foto de perfil en la barra lateral junto a «Salir» (con la inicial como respaldo), una única acción principal «Registrar ingreso» en Inicio e Ingresos —conservando el panel de «Categorías»— y saludo con emoji en el dashboard.
+- **Interfaz:** menú lateral colapsado con el favicon oficial de PagOs, foto de perfil en la barra lateral junto a «Salir» (con la inicial como respaldo), una única acción principal «Registrar ingreso» en Inicio e Ingresos —conservando el panel de «Categorías»—, saludo con emoji en el dashboard y menús desplegables personalizados y accesibles (patrón ARIA `combobox`/`listbox`, navegación por teclado y cierre con Escape o clic fuera) en Perfil e Ingresos en lugar de los selects nativos.
 
 ## Alcance de la v1 (resumen)
 
@@ -45,7 +45,7 @@ docker compose up --build
 Abre **<http://localhost:5173>**. Si aún no hay sesión, te llevará a la pantalla de inicio de sesión.
 
 **Primer uso:**
-1. Entra en **Crear cuenta** (`/register`) y registra tu nombre, usuario y contraseña (mínimo 8 caracteres). El usuario admite de 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
+1. Entra en **Crear cuenta** (`/register`) y registra tu nombre, usuario y contraseña (8 a 128 caracteres, con mayúscula, minúscula y número). La checklist bajo la contraseña indica en tiempo real qué requisitos faltan, incluida la confirmación. El usuario admite de 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
 2. Inicia sesión en `/login` con tu usuario y contraseña. El registro no abre sesión automáticamente. Puedes mostrar u ocultar la contraseña con el botón del ojo.
 3. En **Inicio** verás tu dashboard. Entra en **Ingresos** (`/payments`) y pulsa **Registrar ingreso** para añadir tu primer cobro; el dashboard se actualiza al volver a Inicio. Desde el botón **Categorías** puedes gestionar tus propias categorías y en la barra de filtros puedes acotar el listado por fechas, categoría, texto y orden.
 4. Entra en **Estadísticas** (`/stats`) para revisar totales, mejores periodos, comparación con el periodo anterior, la serie temporal por día, semana o mes y el desglose por categoría.
@@ -58,7 +58,7 @@ El **primer usuario registrado** de la instalación es el administrador (podrá 
 |---|---|---|
 | Frontend (Vite) | <http://localhost:5173> | Proxy de `/api` hacia el backend |
 | Backend (FastAPI) | <http://localhost:8000> | Documentación interactiva en <http://localhost:8000/docs> |
-| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.4.0"}` |
+| Salud de la API | <http://localhost:8000/api/v1/health> | Respuesta esperada: `{"status":"ok","database":"ok","version":"0.4.2"}` |
 | PostgreSQL 17 | `localhost:5432` | Datos persistentes en el volumen `pagos_pgdata` |
 
 `docker compose` funciona sin `.env` gracias a valores por defecto. Si quieres personalizar algo, copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`). **Nunca subas `.env` a git.**
@@ -140,7 +140,7 @@ npm run test:e2e
 docker compose -p pagos-e2e down -v --remove-orphans
 ```
 
-Los flujos E2E actuales (`frontend/e2e/etapa-3.spec.ts` y `frontend/e2e/etapa-4.spec.ts`) cubren registro → inicio de sesión → dashboard → registro de ingresos → filtros en Ingresos → página de Estadísticas con periodo personalizado, granularidad, gráfico, tabla de serie, desglose por categoría y estado vacío de un rango sin datos.
+Los flujos E2E actuales (`frontend/e2e/etapa-3.spec.ts` y `frontend/e2e/etapa-4.spec.ts`) cubren registro → inicio de sesión → dashboard → registro de ingresos → filtros en Ingresos → página de Estadísticas con periodo personalizado, granularidad, gráfico, tabla de serie, desglose por categoría y estado vacío de un rango sin datos, e incluyen la selección de opciones en los menús desplegables personalizados (también por teclado).
 
 ## Estructura del repositorio
 

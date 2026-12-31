@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../shared/api/client'
 import { formatLocalDate, formatMoney } from '../../shared/format'
 import type { Payment, PaymentSort } from '../../shared/types'
 import { Alert } from '../../shared/ui/Alert'
+import SelectMenu, { type SelectOption } from '../../shared/ui/SelectMenu'
 import {
   errorClass,
   inputClass,
@@ -179,6 +180,19 @@ export default function PaymentsPage() {
   const selectedCategoryName =
     filterCategories.find((category) => category.id === applied.categoryId)?.name ??
     'Categoría seleccionada'
+  const filterCategoryOptions: SelectOption[] = [
+    { value: '', label: 'Todas las categorías' },
+    ...filterCategories.map((category) => ({
+      value: category.id,
+      label: category.is_active
+        ? category.name
+        : `${category.name} (desactivada)`,
+    })),
+  ]
+  const sortOptions: SelectOption[] = SORT_OPTIONS.map((sort) => ({
+    value: sort,
+    label: SORT_LABELS[sort],
+  }))
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -300,7 +314,7 @@ export default function PaymentsPage() {
         className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
       >
         <form onSubmit={applyFilters} noValidate className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label htmlFor="filter-from" className={labelClass}>
                 Desde
@@ -335,23 +349,15 @@ export default function PaymentsPage() {
               <label htmlFor="filter-category" className={labelClass}>
                 Categoría
               </label>
-              <select
+              <SelectMenu
                 id="filter-category"
-                className={`${inputClass} mt-1`}
+                className="mt-1"
                 value={draft.categoryId}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, categoryId: event.target.value }))
+                options={filterCategoryOptions}
+                onChange={(next) =>
+                  setDraft((current) => ({ ...current, categoryId: next }))
                 }
-              >
-                <option value="">Todas las categorías</option>
-                {filterCategories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.is_active
-                      ? category.name
-                      : `${category.name} (desactivada)`}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div>
               <label htmlFor="filter-q" className={labelClass}>
@@ -373,23 +379,15 @@ export default function PaymentsPage() {
               <label htmlFor="filter-sort" className={labelClass}>
                 Orden
               </label>
-              <select
+              <SelectMenu
                 id="filter-sort"
-                className={`${inputClass} mt-1`}
+                className="mt-1"
                 value={draft.sort}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    sort: event.target.value as PaymentSort,
-                  }))
+                options={sortOptions}
+                onChange={(next) =>
+                  setDraft((current) => ({ ...current, sort: next as PaymentSort }))
                 }
-              >
-                {SORT_OPTIONS.map((sort) => (
-                  <option key={sort} value={sort}>
-                    {SORT_LABELS[sort]}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 

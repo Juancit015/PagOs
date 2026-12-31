@@ -77,6 +77,7 @@ El módulo `stats` es de solo lectura y no tiene `models.py` ni `repository.py`:
 
 - `features/<nombre>/` agrupa `api.ts`, `components/`, `hooks/`, `pages/`.
 - `shared/` tiene el cliente HTTP (fetch con cookies, manejo de errores), componentes UI reutilizables, formateadores de moneda/fecha y utilidades de permisos.
+- Los controles de selección única usan `SelectMenu` en `shared/ui/`: componente propio y accesible (ARIA `combobox`/`listbox`/`option`, navegación por teclado y cierre al pulsar fuera) que sustituye a los `<select>` nativos y mantiene la apariencia esmeralda/slate sin dependencias de UI externas (D-039).
 - Estado del servidor con TanStack Query; estado global mínimo (sesión en un contexto de autenticación). Sin Redux.
 - Rutas: `/login`, `/register` (públicas); `/` dashboard, `/payments`, `/stats`, `/imports`, `/ai`, `/profile`, `/settings`, `/about` (protegidas).
 - La UI nunca confía en permisos del cliente: solo oculta opciones según el rol que devuelve la API.

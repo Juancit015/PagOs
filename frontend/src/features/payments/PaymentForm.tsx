@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
 import { centsToInputValue, parseAmountToCents, todayInTimeZone } from '../../shared/format'
 import { Alert } from '../../shared/ui/Alert'
+import SelectMenu, { type SelectOption } from '../../shared/ui/SelectMenu'
 import { errorClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from '../../shared/ui/styles'
 import type { Category, Payment } from '../../shared/types'
 import type { PaymentInput } from './api'
@@ -72,6 +73,18 @@ export default function PaymentForm({
   const currentCategory = payment?.category ?? null
   const showInactiveCurrent =
     currentCategory !== null && !categories.some((item) => item.id === currentCategory.id)
+  const categoryOptions: SelectOption[] = [
+    { value: '', label: 'Sin categoría' },
+    ...categories.map((category) => ({ value: category.id, label: category.name })),
+    ...(showInactiveCurrent && currentCategory
+      ? [
+          {
+            value: currentCategory.id,
+            label: `${currentCategory.name} (desactivada)`,
+          },
+        ]
+      : []),
+  ]
 
   const submit = handleSubmit((values) => {
     const amountCents = parseAmountToCents(values.amount)
@@ -154,21 +167,20 @@ export default function PaymentForm({
           <label htmlFor="payment-category" className={labelClass}>
             Categoría
           </label>
-          <select
-            id="payment-category"
-            className={`${inputClass} mt-1`}
-            {...register('category_id')}
-          >
-            <option value="">Sin categoría</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-            {showInactiveCurrent && currentCategory && (
-              <option value={currentCategory.id}>{currentCategory.name} (desactivada)</option>
+          <Controller
+            control={control}
+            name="category_id"
+            render={({ field }) => (
+              <SelectMenu
+                id="payment-category"
+                className="mt-1"
+                value={field.value}
+                options={categoryOptions}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+              />
             )}
-          </select>
+          />
         </div>
       </div>
 

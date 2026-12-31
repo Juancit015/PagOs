@@ -9,6 +9,7 @@ import {
   renderApp,
   routesMock,
 } from '../../test/apiMock'
+import { chooseSelectOption } from '../../test/selectMenu'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -41,29 +42,35 @@ describe('Perfil', () => {
     renderApp('/profile')
 
     expect(await screen.findByRole('heading', { name: 'Tu perfil' })).toBeInTheDocument()
-    await waitFor(() =>
-      expect(screen.getByRole('option', { name: /USD/ })).toBeInTheDocument(),
-    )
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Oficio' })).toBeEnabled()
+      expect(screen.getByRole('combobox', { name: 'Moneda' })).toBeEnabled()
+    })
 
     fireEvent.change(screen.getByLabelText('Nombre visible'), {
       target: { value: 'Ana María' },
     })
-    fireEvent.change(screen.getByLabelText('Oficio'), { target: { value: 'Otro' } })
+    chooseSelectOption(screen.getByRole('combobox', { name: 'Oficio' }), 'Otro')
     expect(screen.getByLabelText('Detalle del oficio')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(
       await screen.findByText('Especifica tu oficio cuando eliges «Otro».'),
     ).toBeInTheDocument()
+    expect(screen.getByLabelText('Detalle del oficio')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     expect(findCall('/profile', 'PATCH')).toBeUndefined()
 
     fireEvent.change(screen.getByLabelText('Detalle del oficio'), {
       target: { value: '  Diseñadora gráfica  ' },
     })
-    fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'USD' } })
-    fireEvent.change(screen.getByLabelText('Zona horaria'), {
-      target: { value: 'America/Bogota' },
-    })
+    chooseSelectOption(screen.getByRole('combobox', { name: 'Moneda' }), /USD/)
+    chooseSelectOption(
+      screen.getByRole('combobox', { name: 'Zona horaria' }),
+      'America/Bogota (Colombia)',
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     expect(await screen.findByText('Perfil guardado correctamente.')).toBeInTheDocument()
@@ -172,6 +179,76 @@ describe('Perfil', () => {
       ).not.toBeInTheDocument(),
     )
     expect(within(sidebar).getByText('A')).toBeInTheDocument()
+  })
+
+  it('muestra y actualiza la checklist de requisitos al cambiar la contraseña', async () => {
+    routesMock(profileRoutes())
+
+    renderApp('/profile')
+
+    await screen.findByRole('heading', { name: 'Tu perfil' })
+    const newPassword = screen.getByLabelText('Nueva contraseña')
+    const confirmPassword = screen.getByLabelText('Repite la nueva contraseña')
+    const list = screen.getByRole('list', { name: 'Requisitos de contraseña' })
+    const itemFor = (label: string) =>
+      within(list).getByText(label).closest('li') as HTMLElement
+
+    expect(newPassword).toHaveAttribute(
+      'aria-describedby',
+      'profile-password-requirements',
+    )
+    expect(list).toHaveAttribute('id', 'profile-password-requirements')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6)
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .every((item) => item.dataset.met === 'false'),
+    ).toBe(true)
+
+    fireEvent.change(newPassword, { target: { value: 'Nueva' } })
+    expect(itemFor('Al menos una letra mayúscula')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Al menos una letra minúscula')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Al menos 8 caracteres')).toHaveAttribute('data-met', 'false')
+    expect(itemFor('Al menos un número')).toHaveAttribute('data-met', 'false')
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'false')
+
+    fireEvent.change(newPassword, { target: { value: 'NuevaClave456' } })
+    expect(itemFor('Al menos 8 caracteres')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Al menos un número')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'false')
+
+    fireEvent.change(confirmPassword, { target: { value: 'NuevaClave456' } })
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Confirmar tu contraseña')).toHaveTextContent('Cumplido')
+
+    fireEvent.change(confirmPassword, { target: { value: 'NuevaClave789' } })
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'false')
+    expect(itemFor('Confirmar tu contraseña')).toHaveTextContent('Pendiente')
+  })
+
+  it('bloquea el cambio de contraseña si no cumple la complejidad', async () => {
+    routesMock(profileRoutes())
+
+    renderApp('/profile')
+
+    await screen.findByRole('heading', { name: 'Tu perfil' })
+    fireEvent.change(screen.getByLabelText('Contraseña actual'), {
+      target: { value: 'ClaveSegura123' },
+    })
+    fireEvent.change(screen.getByLabelText('Nueva contraseña'), {
+      target: { value: 'nuevaclave' },
+    })
+    fireEvent.change(screen.getByLabelText('Repite la nueva contraseña'), {
+      target: { value: 'nuevaclave' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }))
+
+    expect(
+      await screen.findByText(
+        'La nueva contraseña debe incluir al menos una letra mayúscula.',
+      ),
+    ).toBeInTheDocument()
+    expect(findCall('/auth/change-password', 'POST')).toBeUndefined()
   })
 
   it('cambia la contraseña validando la confirmación', async () => {

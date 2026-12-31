@@ -13,6 +13,32 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.4.2] - 2026-12-30 — Requisitos de contraseña y checklist en tiempo real
+
+### Añadido
+
+- **Política de contraseñas nuevas:** registro y cambio de contraseña exigen entre 8 y 128 caracteres, al menos una letra mayúscula, una letra minúscula y un número, sin símbolo obligatorio. La validación se aplica en frontend y backend con mensajes específicos; el login conserva su comportamiento para permitir el acceso de cuentas existentes.
+- **Checklist de requisitos en tiempo real:** componente reutilizable `PasswordRequirements` y política compartida en `frontend/src/features/auth/passwordPolicy.ts`; se muestra bajo la contraseña nueva en `/register` y en Perfil → Cambiar contraseña, con seis requisitos en orden (mínimo 8, máximo 128, mayúscula, minúscula, número y confirmación como último punto), check visual y estado accesible que no depende solo del color.
+- **Pruebas:** frontend ampliado a 91 pruebas (política, componente, checklist y bloqueo en Registro y Perfil); backend ampliado a 90 pruebas (cada requisito en registro y cambio de contraseña, y login de cuentas con contraseñas anteriores); comprobación E2E de la checklist en el registro.
+
+### Cambiado
+
+- Versión `0.4.2` en backend, frontend, health y documentación. Sin cambios de esquema, migraciones, dependencias ni endpoints nuevos; `docs/SPEC.md` actualizado con la política y la checklist.
+- Decisión D-040 registrada en `docs/DECISIONS.md`; `README.md` y `docs/ROADMAP.md` actualizados.
+
+## [0.4.1] - 2026-12-29 — Menús desplegables personalizados y accesibles
+
+### Añadido
+
+- **Componente `SelectMenu`:** control reutilizable de selección única en `frontend/src/shared/ui/SelectMenu.tsx` con panel propio (tarjeta esmeralda/slate, estados hover/focus/seleccionado y check en la opción activa), sin dependencias nuevas ni popup nativo del sistema operativo. Implementa el patrón ARIA `combobox`/`listbox`/`option`, etiqueta asociada por `id`, estados deshabilitado e inválido, navegación por teclado (flechas, Inicio/Fin, Enter/Espacio, Escape y Tab), cierre al pulsar fuera, desplazamiento de la opción activa y omisión de opciones deshabilitadas (D-039).
+- **Cobertura global de `<select>`:** se sustituyen los siete selects nativos de la aplicación —«Oficio», «Moneda», «Zona horaria» e «Idioma» en Perfil; «Categoría» en el formulario de Ingresos; y «Categoría» y «Orden» en los filtros de Ingresos— conservando opciones, orden, validaciones, payloads y contrato de la API.
+- **Pruebas:** 10 pruebas unitarias nuevas de `SelectMenu`; pruebas de Perfil e Ingresos actualizadas para interactuar con el combobox; E2E de las etapas 3 y 4 actualizados con una comprobación de selección por teclado (frontend 78 pruebas; backend 79 sin cambios).
+
+### Cambiado
+
+- Versión `0.4.1` en backend, frontend, health y documentación. Sin cambios de API, esquema, migraciones ni dependencias nuevas.
+- Decisión D-039 registrada en `docs/DECISIONS.md`; `README.md`, `docs/ROADMAP.md` y `docs/ARCHITECTURE.md` actualizados.
+
 ## [0.4.0] - 2026-12-28 — Etapa 4: Historial con filtros y estadísticas
 
 ### Añadido

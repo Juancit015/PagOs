@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import authFinanzas from '../../assets/auth-finanzas.avif'
 import logoPagOs from '../../assets/logo-pagos.png'
 
 const highlights = [
@@ -21,7 +22,18 @@ export function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 p-10 text-white lg:flex xl:p-14">
+      <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-emerald-950 p-10 text-white lg:flex xl:p-14">
+        <img
+          src={authFinanzas}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[62%_50%]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-950/90 via-emerald-800/80 to-teal-950/90"
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl"

@@ -40,10 +40,11 @@ El admin **no** puede ver los datos financieros de otros usuarios.
 
 ### 6.1 Cuentas y sesión
 
-- Registro con nombre (1–60 caracteres), usuario (3–30 caracteres: letras, números, punto, guion o guion bajo; normalizado a minúsculas) y contraseña (8 a 128 caracteres).
-- Login y logout. Sesión con JWT en cookie `HttpOnly`, `SameSite=Lax` (ver `ARCHITECTURE.md`).
+- Registro con nombre (1–60 caracteres), usuario (3–30 caracteres: letras, números, punto, guion o guion bajo; normalizado a minúsculas) y contraseña nueva (8 a 128 caracteres, con al menos una letra mayúscula, una letra minúscula y un número; sin símbolo obligatorio).
+- Login y logout. Sesión con JWT en cookie `HttpOnly`, `SameSite=Lax` (ver `ARCHITECTURE.md`). El login no aplica la política de complejidad para no bloquear cuentas existentes.
 - Sin verificación de email ni recuperación por correo en v1 (no se usa email).
-- Cambio de contraseña autenticado (pide contraseña actual).
+- Cambio de contraseña autenticado (pide contraseña actual). La nueva contraseña cumple la misma política de complejidad que el registro.
+- La interfaz de registro y de cambio de contraseña muestra una checklist accesible en tiempo real con los requisitos de longitud y complejidad y, como último punto, la confirmación de que ambas contraseñas coinciden; el backend valida las mismas reglas.
 - Eliminación de cuenta (Etapa 7): requiere contraseña; borra en cascada pagos, categorías personalizadas, importaciones, conversaciones, acciones, archivos y configuración personal.
 - Mensajes de error de login genéricos ("Credenciales inválidas") para no revelar si un usuario existe.
 

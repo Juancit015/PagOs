@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { chooseSelectOption } from './helpers.js'
+
 const PASSWORD = 'ClaveSegura123'
 
 test('registro, dashboard vacío, alta de ingreso y dashboard actualizado', async ({ page }) => {
@@ -10,10 +12,14 @@ test('registro, dashboard vacío, alta de ingreso y dashboard actualizado', asyn
 
   await page.goto('/register')
   await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible()
+  const checklist = page.getByRole('list', { name: 'Requisitos de contraseña' })
+  await expect(checklist.locator('li[data-met="false"]')).toHaveCount(6)
   await page.getByLabel('Nombre', { exact: true }).fill(displayName)
   await page.getByLabel('Usuario', { exact: true }).fill(username)
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
   await page.getByLabel('Repite la contraseña', { exact: true }).fill(PASSWORD)
+  await expect(checklist.locator('li[data-met="true"]')).toHaveCount(6)
+  await expect(checklist.getByText('Cumplido', { exact: true })).toHaveCount(6)
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
   await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
@@ -48,7 +54,10 @@ test('registro, dashboard vacío, alta de ingreso y dashboard actualizado', asyn
   await expect(form).toBeVisible()
   await form.getByLabel(/Monto/).fill('150.50')
   await form.getByLabel(/Descripción/).fill(description)
-  await form.getByLabel('Categoría').selectOption({ label: 'Jornal / trabajo diario' })
+  await chooseSelectOption(
+    form.getByRole('combobox', { name: 'Categoría', exact: true }),
+    'Jornal / trabajo diario',
+  )
   await form.getByRole('button', { name: 'Guardar ingreso' }).click()
 
   await expect(page.getByText('Ingreso registrado.')).toBeVisible()

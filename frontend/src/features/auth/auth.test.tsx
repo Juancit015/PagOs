@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -89,6 +89,27 @@ describe('Inicio de sesión', () => {
     expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })
 
+  it('usa la fotografía optimizada como fondo del panel lateral con el degradado verde encima', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () =>
+        errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
+    })
+
+    renderApp('/login')
+
+    await screen.findByRole('heading', { name: 'Inicia sesión' })
+    const aside = document.querySelector('aside')
+    const hero = aside?.querySelector<HTMLImageElement>('img[aria-hidden="true"]')
+    const overlay = aside?.querySelector<HTMLDivElement>(
+      'div[aria-hidden="true"].bg-gradient-to-br',
+    )
+    expect(hero).not.toBeNull()
+    expect(hero?.getAttribute('src')).toContain('auth-finanzas')
+    expect(hero).toHaveClass('object-cover')
+    expect(overlay).not.toBeNull()
+    expect(overlay).toHaveClass('from-emerald-950/90', 'via-emerald-800/80', 'to-teal-950/90')
+  })
+
   it('valida los campos antes de enviar', async () => {
     routesMock({
       'GET /api/v1/auth/me': () =>
@@ -145,6 +166,79 @@ describe('Registro', () => {
       username: 'ana',
       password: DEFAULT_PASSWORD,
     })
+  })
+
+  it('muestra y actualiza la checklist de requisitos de contraseña', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () =>
+        errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
+    })
+
+    renderApp('/register')
+
+    await screen.findByRole('heading', { name: 'Crea tu cuenta' })
+    const passwordInput = screen.getByLabelText('Contraseña')
+    const confirmInput = screen.getByLabelText('Repite la contraseña')
+    const list = screen.getByRole('list', { name: 'Requisitos de contraseña' })
+    const itemFor = (label: string) =>
+      within(list).getByText(label).closest('li') as HTMLElement
+
+    expect(passwordInput).toHaveAttribute(
+      'aria-describedby',
+      'register-password-requirements',
+    )
+    expect(list).toHaveAttribute('id', 'register-password-requirements')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6)
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .every((item) => item.dataset.met === 'false'),
+    ).toBe(true)
+
+    fireEvent.change(passwordInput, { target: { value: 'Clave' } })
+    expect(itemFor('Al menos una letra mayúscula')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Al menos una letra mayúscula')).toHaveTextContent('Cumplido')
+    expect(itemFor('Al menos una letra minúscula')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Al menos 8 caracteres')).toHaveAttribute('data-met', 'false')
+    expect(itemFor('Al menos un número')).toHaveAttribute('data-met', 'false')
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'false')
+
+    fireEvent.change(confirmInput, { target: { value: 'Clave' } })
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'true')
+    expect(itemFor('Confirmar tu contraseña')).toHaveTextContent('Cumplido')
+
+    fireEvent.change(confirmInput, { target: { value: 'OtraClave' } })
+    expect(itemFor('Confirmar tu contraseña')).toHaveAttribute('data-met', 'false')
+    expect(itemFor('Confirmar tu contraseña')).toHaveTextContent('Pendiente')
+  })
+
+  it('bloquea el registro si la contraseña no cumple la complejidad', async () => {
+    routesMock({
+      'GET /api/v1/auth/me': () =>
+        errorResponse(401, 'unauthenticated', 'Inicia sesión para continuar.'),
+    })
+
+    renderApp('/register')
+
+    await screen.findByRole('heading', { name: 'Crea tu cuenta' })
+    fireEvent.change(screen.getByLabelText('Nombre'), {
+      target: { value: 'Ana Pérez' },
+    })
+    fireEvent.change(screen.getByLabelText('Usuario'), {
+      target: { value: 'ana' },
+    })
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'clavesegura' },
+    })
+    fireEvent.change(screen.getByLabelText('Repite la contraseña'), {
+      target: { value: 'clavesegura' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+    expect(
+      await screen.findByText('La contraseña debe incluir al menos una letra mayúscula.'),
+    ).toBeInTheDocument()
+    expect(findCall('/auth/register', 'POST')).toBeUndefined()
   })
 
   it('valida el usuario y la confirmación de contraseña antes de enviar', async () => {

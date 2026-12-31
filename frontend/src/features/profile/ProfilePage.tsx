@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
 import { apiErrorMessage } from '../../shared/api/client'
 import { Alert } from '../../shared/ui/Alert'
 import { PasswordInput } from '../../shared/ui/PasswordInput'
+import PasswordRequirements from '../../shared/ui/PasswordRequirements'
+import SelectMenu, { type SelectOption } from '../../shared/ui/SelectMenu'
 import {
   dangerButtonClass,
   errorClass,
@@ -16,6 +18,7 @@ import {
   secondaryButtonClass,
 } from '../../shared/ui/styles'
 import { changePassword } from '../auth/api'
+import { evaluatePasswordRequirements, newPasswordSchema } from '../auth/passwordPolicy'
 import { useAuth } from '../auth/useAuth'
 import {
   avatarUrl,
@@ -63,10 +66,7 @@ type ProfileFormValues = z.infer<typeof profileSchema>
 const passwordSchema = z
   .object({
     current_password: z.string().min(1, 'Ingresa tu contraseña actual.'),
-    new_password: z
-      .string()
-      .min(8, 'La nueva contraseña debe tener al menos 8 caracteres.')
-      .max(128, 'La nueva contraseña no puede superar 128 caracteres.'),
+    new_password: newPasswordSchema('La nueva contraseña'),
     confirm_password: z.string().min(1, 'Repite la nueva contraseña.'),
   })
   .refine((values) => values.new_password === values.confirm_password, {
@@ -132,6 +132,15 @@ export default function ProfilePage() {
   const occupation = useWatch({ control: profileForm.control, name: 'occupation' })
   const bioValue = useWatch({ control: profileForm.control, name: 'bio' })
   const bioLength = (bioValue ?? '').length
+  const newPasswordValue = useWatch({ control: passwordForm.control, name: 'new_password' })
+  const confirmPasswordValue = useWatch({
+    control: passwordForm.control,
+    name: 'confirm_password',
+  })
+  const passwordRequirements = evaluatePasswordRequirements(
+    newPasswordValue ?? '',
+    confirmPasswordValue ?? '',
+  )
 
   const updateMutation = useMutation({
     mutationFn: updateProfile,
@@ -221,10 +230,19 @@ export default function ProfilePage() {
   }
 
   const occupations = occupationsQuery.data?.items ?? []
-  const occupationOptions = occupations.includes(profile.occupation)
-    ? occupations
-    : [profile.occupation, ...occupations]
+  const occupationOptions: SelectOption[] = (
+    occupations.includes(profile.occupation)
+      ? occupations
+      : [profile.occupation, ...occupations]
+  ).map((item) => ({ value: item, label: item }))
   const currencies = currenciesQuery.data?.items ?? []
+  const currencyOptions: SelectOption[] =
+    currencies.length === 0
+      ? [{ value: profile.currency_code, label: profile.currency_code }]
+      : currencies.map((currency) => ({
+          value: currency.code,
+          label: `${currency.code} · ${currency.name} (${currency.symbol})`,
+        }))
   const timezoneOptions = TIMEZONE_OPTIONS.some((option) => option.value === profile.timezone)
     ? TIMEZONE_OPTIONS
     : [
@@ -306,15 +324,15 @@ export default function ProfilePage() {
         </p>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <h2 className="text-lg font-semibold text-slate-900">Datos personales</h2>
         <p className="mt-1 text-sm text-slate-600">
           Tu foto es privada: solo se muestra en tu propia sesión.
         </p>
 
-        <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-start">
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-emerald-50 text-2xl font-bold text-emerald-700">
+        <div className="mt-4 flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-emerald-50 text-xl font-bold text-emerald-700">
               {currentAvatarSrc ? (
                 <img
                   src={currentAvatarSrc}
@@ -325,7 +343,7 @@ export default function ProfilePage() {
                 <span aria-label="Avatar con inicial">{initials}</span>
               )}
             </div>
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col gap-2">
               <label htmlFor="avatar-input" className={secondaryButtonClass + ' cursor-pointer'}>
                 Elegir foto
               </label>
@@ -340,7 +358,7 @@ export default function ProfilePage() {
               {avatarFile && (
                 <button
                   type="button"
-                  className={`${primaryButtonClass} w-full`}
+                  className={primaryButtonClass}
                   onClick={onUploadAvatar}
                   disabled={uploadAvatarMutation.isPending}
                 >
@@ -350,7 +368,7 @@ export default function ProfilePage() {
               {profile.has_avatar && (
                 <button
                   type="button"
-                  className={`${dangerButtonClass} w-full`}
+                  className={dangerButtonClass}
                   onClick={onRemoveAvatar}
                   disabled={deleteAvatarMutation.isPending}
                 >
@@ -358,22 +376,20 @@ export default function ProfilePage() {
                 </button>
               )}
             </div>
-            <p className="max-w-40 text-center text-xs text-slate-500">
-              JPEG, PNG o WebP. Máximo 2 MB.
-            </p>
           </div>
 
-          <div className="flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-2 border-t border-slate-200 pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
             {avatarNotice && <Alert tone="success">{avatarNotice}</Alert>}
             {avatarError && <Alert tone="error">{avatarError}</Alert>}
-            <p className="text-sm text-slate-600">
+            <p className="text-sm leading-relaxed text-slate-600">
               Al guardar, la foto se recorta a un cuadrado de 512×512 y se limpia de
               metadatos como la ubicación o la cámara.
             </p>
+            <p className="text-xs text-slate-500">JPEG, PNG o WebP. Máximo 2 MB.</p>
           </div>
         </div>
 
-        <form className="mt-6 space-y-4 border-t border-slate-100 pt-6" onSubmit={onSaveProfile} noValidate>
+        <form className="mt-5 space-y-4 border-t border-slate-100 pt-5" onSubmit={onSaveProfile} noValidate>
           {profileNotice && <Alert tone="success">{profileNotice}</Alert>}
           {profileError && <Alert tone="error">{profileError}</Alert>}
 
@@ -403,24 +419,32 @@ export default function ProfilePage() {
               <label htmlFor="profile-occupation" className={labelClass}>
                 Oficio
               </label>
-              <select
-                id="profile-occupation"
-                className={`${inputClass} mt-1`}
-                disabled={occupationsQuery.isLoading}
-                aria-invalid={profileForm.formState.errors.occupation ? 'true' : 'false'}
-                {...profileForm.register('occupation')}
-              >
-                {occupationOptions.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-              {profileForm.formState.errors.occupation && (
-                <p className={errorClass}>
-                  {profileForm.formState.errors.occupation.message}
-                </p>
-              )}
+              <Controller
+                control={profileForm.control}
+                name="occupation"
+                render={({ field, fieldState }) => (
+                  <>
+                    <SelectMenu
+                      id="profile-occupation"
+                      className="mt-1"
+                      value={field.value}
+                      options={occupationOptions}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      disabled={occupationsQuery.isLoading}
+                      invalid={Boolean(fieldState.error)}
+                      describedBy={
+                        fieldState.error ? 'profile-occupation-error' : undefined
+                      }
+                    />
+                    {fieldState.error && (
+                      <p id="profile-occupation-error" className={errorClass}>
+                        {fieldState.error.message}
+                      </p>
+                    )}
+                  </>
+                )}
+              />
             </div>
           </div>
 
@@ -478,71 +502,97 @@ export default function ProfilePage() {
               <label htmlFor="profile-currency" className={labelClass}>
                 Moneda
               </label>
-              <select
-                id="profile-currency"
-                className={`${inputClass} mt-1`}
-                disabled={currenciesQuery.isLoading}
-                {...profileForm.register('currency_code')}
-              >
-                {currencies.length === 0 && (
-                  <option value={profile.currency_code}>{profile.currency_code}</option>
+              <Controller
+                control={profileForm.control}
+                name="currency_code"
+                render={({ field, fieldState }) => (
+                  <>
+                    <SelectMenu
+                      id="profile-currency"
+                      className="mt-1"
+                      value={field.value}
+                      options={currencyOptions}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      disabled={currenciesQuery.isLoading}
+                      invalid={Boolean(fieldState.error)}
+                      describedBy={
+                        fieldState.error ? 'profile-currency-error' : undefined
+                      }
+                    />
+                    {currenciesQuery.isError && (
+                      <p className={errorClass}>No se pudieron cargar las monedas.</p>
+                    )}
+                    {fieldState.error && (
+                      <p id="profile-currency-error" className={errorClass}>
+                        {fieldState.error.message}
+                      </p>
+                    )}
+                  </>
                 )}
-                {currencies.map((currency) => (
-                  <option key={currency.code} value={currency.code}>
-                    {currency.code} · {currency.name} ({currency.symbol})
-                  </option>
-                ))}
-              </select>
-              {currenciesQuery.isError && (
-                <p className={errorClass}>No se pudieron cargar las monedas.</p>
-              )}
-              {profileForm.formState.errors.currency_code && (
-                <p className={errorClass}>
-                  {profileForm.formState.errors.currency_code.message}
-                </p>
-              )}
+              />
             </div>
 
             <div>
               <label htmlFor="profile-timezone" className={labelClass}>
                 Zona horaria
               </label>
-              <select
-                id="profile-timezone"
-                className={`${inputClass} mt-1`}
-                {...profileForm.register('timezone')}
-              >
-                {timezoneOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {profileForm.formState.errors.timezone && (
-                <p className={errorClass}>
-                  {profileForm.formState.errors.timezone.message}
-                </p>
-              )}
+              <Controller
+                control={profileForm.control}
+                name="timezone"
+                render={({ field, fieldState }) => (
+                  <>
+                    <SelectMenu
+                      id="profile-timezone"
+                      className="mt-1"
+                      value={field.value}
+                      options={timezoneOptions}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={Boolean(fieldState.error)}
+                      describedBy={
+                        fieldState.error ? 'profile-timezone-error' : undefined
+                      }
+                    />
+                    {fieldState.error && (
+                      <p id="profile-timezone-error" className={errorClass}>
+                        {fieldState.error.message}
+                      </p>
+                    )}
+                  </>
+                )}
+              />
             </div>
 
             <div>
               <label htmlFor="profile-locale" className={labelClass}>
                 Idioma
               </label>
-              <select
-                id="profile-locale"
-                className={`${inputClass} mt-1`}
-                {...profileForm.register('locale')}
-              >
-                {LOCALE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {profileForm.formState.errors.locale && (
-                <p className={errorClass}>{profileForm.formState.errors.locale.message}</p>
-              )}
+              <Controller
+                control={profileForm.control}
+                name="locale"
+                render={({ field, fieldState }) => (
+                  <>
+                    <SelectMenu
+                      id="profile-locale"
+                      className="mt-1"
+                      value={field.value}
+                      options={LOCALE_OPTIONS}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={Boolean(fieldState.error)}
+                      describedBy={
+                        fieldState.error ? 'profile-locale-error' : undefined
+                      }
+                    />
+                    {fieldState.error && (
+                      <p id="profile-locale-error" className={errorClass}>
+                        {fieldState.error.message}
+                      </p>
+                    )}
+                  </>
+                )}
+              />
             </div>
           </div>
 
@@ -566,7 +616,8 @@ export default function ProfilePage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-900">Cambiar contraseña</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Usa al menos 8 caracteres. Deberás ingresar tu contraseña actual.
+          Debe tener entre 8 y 128 caracteres, con mayúscula, minúscula y número. Deberás
+          ingresar tu contraseña actual.
         </p>
 
         <form className="mt-5 max-w-md space-y-4" onSubmit={onChangePassword} noValidate>
@@ -603,8 +654,13 @@ export default function ProfilePage() {
               autoComplete="new-password"
               placeholder="Mínimo 8 caracteres"
               className="mt-1"
+              aria-describedby="profile-password-requirements"
               aria-invalid={passwordForm.formState.errors.new_password ? 'true' : 'false'}
               {...passwordForm.register('new_password')}
+            />
+            <PasswordRequirements
+              id="profile-password-requirements"
+              requirements={passwordRequirements}
             />
             {passwordForm.formState.errors.new_password && (
               <p className={errorClass}>
@@ -622,6 +678,7 @@ export default function ProfilePage() {
               autoComplete="new-password"
               placeholder="Repite la nueva contraseña"
               className="mt-1"
+              aria-describedby="profile-password-requirements"
               aria-invalid={
                 passwordForm.formState.errors.confirm_password ? 'true' : 'false'
               }
