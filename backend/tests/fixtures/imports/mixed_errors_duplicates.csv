@@ -1,0 +1,11 @@
+Fecha,Importe,Descripción,Categoría
+05/03/2026,80,Jornal diario,Jornal
+05/03/2026,"$ 1.234,56",Cobro grande,Servicios
+06/03/2026,80,  jornal diario  ,Jornal
+07/03/2026,0,Cero,Ventas
+08/03/2026,-10,Negativo,Ventas
+09/03/2026,12.345,Tres decimales,Ventas
+10/03/2026,abc,No numérico,Ventas
+32/01/2026,20,Fecha imposible,Ventas
+31/12/2099,20,Fecha futura,Ventas
+11/03/2026,50,Descripción desconocida,Inventada

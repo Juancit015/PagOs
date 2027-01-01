@@ -153,3 +153,71 @@ export interface StatsOverview {
   comparison: StatsComparison
   other_currency_count: number
 }
+
+export type ImportStatus = 'draft' | 'confirmed' | 'discarded'
+
+export type ImportRowStatus = 'valid' | 'error' | 'duplicate' | 'imported' | 'skipped'
+
+export interface ImportSummary {
+  total: number
+  valid: number
+  error: number
+  duplicate: number
+  imported: number
+  skipped: number
+}
+
+export interface ImportMapping {
+  date: number | null
+  amount: number | null
+  description: number | null
+  category: number | null
+}
+
+export interface ImportListItem {
+  id: string
+  original_filename: string
+  status: ImportStatus
+  currency_code: string
+  skip_duplicates: boolean
+  summary: ImportSummary
+  created_at: string
+  expires_at: string
+  confirmed_at: string | null
+}
+
+export interface ImportDetail extends ImportListItem {
+  mapping: ImportMapping
+  columns: string[]
+  pending_mapping: boolean
+}
+
+export interface ImportListResponse {
+  items: ImportListItem[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ImportRow {
+  row_number: number
+  raw: Record<string, string>
+  parsed_date: string | null
+  parsed_amount_cents: number | null
+  parsed_description: string | null
+  parsed_category_name: string | null
+  category_id: string | null
+  category_name: string | null
+  status: ImportRowStatus
+  error_message: string | null
+  warning: string | null
+  duplicate_of_payment_id: string | null
+  payment_id: string | null
+}
+
+export interface ImportRowsResponse {
+  items: ImportRow[]
+  total: number
+  limit: number
+  offset: number
+}

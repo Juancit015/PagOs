@@ -60,13 +60,16 @@ export function routesMock(routes: Record<string, MockHandler>) {
   return fetchMock
 }
 
-export function renderApp(initialPath = '/') {
-  const queryClient = new QueryClient({
+export function createTestQueryClient() {
+  return new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0 },
       mutations: { retry: false },
     },
   })
+}
+
+export function renderApp(initialPath = '/', queryClient = createTestQueryClient()) {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialPath]}>

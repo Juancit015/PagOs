@@ -124,7 +124,7 @@ Reglas de parseo:
 - Fechas aceptadas: `dd/mm/aaaa`, `d/m/aa`, `aaaa-mm-dd`, `dd-mm-aaaa`. Ante ambigüedad (día y mes ≤ 12) se interpreta `dd/mm/aaaa` y la fecha resultante se muestra en la vista previa.
 - Montos aceptados: `80`, `80.50`, `80,50`, `1,234.56`, `1.234,56`, con prefijos `S/`, `$`, `€` y espacios. Siempre positivos; monto ≤ 0, no numérico o con más de 2 decimales significativos = fila con error.
 - Descripción: texto recortado, hasta 200 caracteres; si excede, error de fila (no se trunca en silencio).
-- Categoría del archivo: si coincide (sin distinguir mayúsculas/tildes) con una categoría visible del usuario se asigna; si no coincide, la fila se importa como "Sin categoría" y se avisa en la vista previa. No se crean categorías automáticamente.
+- Categoría del archivo: si coincide (sin distinguir mayúsculas/tildes) con una categoría visible del usuario se asigna; también se reconoce el primer segmento antes de `/` (por ejemplo, `Jornal` coincide con `Jornal / trabajo diario`). Si no coincide, la fila se importa como "Sin categoría" y se avisa en la vista previa. No se crean categorías automáticamente.
 - Los borradores sin confirmar expiran a las 24 horas y se descartan. Los archivos originales no se almacenan; solo metadatos y filas normalizadas.
 - La importación es **determinista y no depende de la IA**. La asistencia de IA para mapear columnas es opcional (Etapa 6b) y nunca confirma ni escribe.
 

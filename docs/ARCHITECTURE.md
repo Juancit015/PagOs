@@ -10,7 +10,7 @@
 | Ruteo / datos / UI | React Router, TanStack Query, Tailwind CSS, Recharts, React Hook Form + Zod | Servidor como fuente de verdad, estilos y gráficos simples |
 | Backend | Python 3.12+, FastAPI, Pydantic v2 | API tipada, documentación OpenAPI automática |
 | Persistencia | PostgreSQL 17, SQLAlchemy 2.0, Alembic, psycopg 3 | Relacional, transaccional, migraciones versionadas |
-| Archivos | pandas + openpyxl | Parseo robusto de CSV/XLSX |
+| Archivos | `openpyxl` + módulo estándar `csv` | Parseo determinista de CSV/XLSX sin dependencias pesadas (D-041) |
 | IA | SDK oficiales por proveedor + capa de adaptadores propia | Proveedor intercambiable |
 | Seguridad | Argon2id (`pwdlib`/`argon2-cffi`), PyJWT, `cryptography` (Fernet) | Estándares actuales |
 | Pruebas | pytest + httpx, Vitest + Testing Library, Playwright | Unitarias, integración y E2E |
@@ -106,6 +106,8 @@ En `GET /payments`, los filtros opcionales `from`/`to` (`paid_on` inclusive, lí
 
 En `GET /stats/overview`, sin `from`/`to` se usa el mes calendario actual en la zona horaria del perfil; el rango máximo es de 366 días inclusive y `granularity` admite `day` (defecto), `week` (semanas ISO de lunes a domingo recortadas al rango) y `month` (meses calendario recortados). Los montos son enteros de céntimos y los porcentajes enteros en centésimas de punto porcentual (`10000 = 100 %`), calculados con aritmética entera y redondeo half-up.
 
+En `/imports`, `POST /imports` acepta un único multipart `file` `.csv`/`.xlsx` de hasta 2 MB, 5 000 filas de datos y 50 columnas; responde `201` con el borrador (`columns`, `mapping` detectado por alias, `pending_mapping`, `summary`, `expires_at` a 24 h) o `413 file_too_large`, `415 unsupported_file_type` y `422 invalid_import_file`. El original no se almacena: solo nombre, hash SHA-256, metadatos, encabezados, mapeo y filas crudas `raw` indexadas por columna. `PUT /imports/{id}/mapping` exige fecha y monto y recalcula todas las filas desde `raw`; `POST /imports/{id}/confirm` revalida perfil/categorías, bloquea la importación con `SELECT ... FOR UPDATE`, crea pagos `source=import` con `import_id` en una única transacción y devuelve `409 import_already_confirmed` en reintentos; `DELETE /imports/{id}` descarta borradores (`204`), es idempotente en descartadas y responde `409 import_not_draft` en confirmadas. Un borrador vencido se marca `discarded` de forma perezosa y las operaciones de edición/confirmación responden `409 import_expired`; recurso ajeno o inexistente = `404 import_not_found`. Los duplicados se detectan por fecha, monto y descripción normalizada contra pagos del usuario y filas previas del archivo; se omiten por defecto y solo se importan con `skip_duplicates=false`.
+
 ## 5. Modelo de datos
 
 ```mermaid
@@ -142,15 +144,15 @@ erDiagram
 
 **payments**
 `id UUID PK`, `user_id UUID NOT NULL FK→users ON DELETE CASCADE`, `amount_cents BIGINT NOT NULL CHECK (amount_cents > 0 AND amount_cents <= 99999999999)`, `currency_code CHAR(3) NOT NULL FK→currencies`, `paid_on DATE NOT NULL`, `description VARCHAR(200) NULL`, `category_id UUID NULL FK→categories ON DELETE SET NULL`, `source VARCHAR(10) NOT NULL CHECK (source IN ('manual','import'))`, `import_id UUID NULL FK→imports ON DELETE SET NULL`, `created_at`, `updated_at`.
-Índices: `(user_id, paid_on DESC)`, `(user_id, currency_code, paid_on)`, `(user_id, category_id)`.
+Índices: `(user_id, paid_on DESC)`, `(user_id, currency_code, paid_on)`, `(user_id, category_id)`, `(import_id)`.
 
 **imports**
-`id UUID PK`, `user_id UUID NOT NULL FK→users ON DELETE CASCADE`, `original_filename VARCHAR(255) NOT NULL`, `file_hash CHAR(64) NOT NULL` (SHA-256), `status VARCHAR(12) NOT NULL CHECK (status IN ('draft','confirmed','discarded'))`, `mapping JSONB NULL`, `skip_duplicates BOOL NOT NULL DEFAULT true`, `currency_code CHAR(3) NOT NULL`, `row_count INT NOT NULL DEFAULT 0`, `imported_count INT NOT NULL DEFAULT 0`, `skipped_count INT NOT NULL DEFAULT 0`, `error_count INT NOT NULL DEFAULT 0`, `created_at`, `expires_at TIMESTAMPTZ NOT NULL`, `confirmed_at TIMESTAMPTZ NULL`.
+`id UUID PK`, `user_id UUID NOT NULL FK→users ON DELETE CASCADE`, `original_filename VARCHAR(255) NOT NULL`, `file_hash CHAR(64) NOT NULL` (SHA-256), `status VARCHAR(12) NOT NULL CHECK (status IN ('draft','confirmed','discarded'))`, `mapping JSONB NULL`, `columns JSONB NOT NULL` (encabezados por índice), `skip_duplicates BOOL NOT NULL DEFAULT true`, `currency_code CHAR(3) NOT NULL FK→currencies`, `row_count INT NOT NULL DEFAULT 0`, `imported_count INT NOT NULL DEFAULT 0`, `skipped_count INT NOT NULL DEFAULT 0`, `error_count INT NOT NULL DEFAULT 0`, `created_at`, `expires_at TIMESTAMPTZ NOT NULL`, `confirmed_at TIMESTAMPTZ NULL`.
 Índice: `(user_id, created_at DESC)`.
 
 **import_rows**
-`id BIGSERIAL PK`, `import_id UUID NOT NULL FK→imports ON DELETE CASCADE`, `row_number INT NOT NULL`, `raw JSONB NOT NULL`, `parsed_date DATE NULL`, `parsed_amount_cents BIGINT NULL`, `parsed_description VARCHAR(200) NULL`, `parsed_category_name VARCHAR(80) NULL`, `category_id UUID NULL`, `status VARCHAR(12) NOT NULL CHECK (status IN ('valid','error','duplicate','imported','skipped'))`, `error_message VARCHAR(300) NULL`, `duplicate_of_payment_id UUID NULL`, `payment_id UUID NULL FK→payments ON DELETE SET NULL`.
-Índice único `(import_id, row_number)`.
+`id BIGSERIAL PK`, `import_id UUID NOT NULL FK→imports ON DELETE CASCADE`, `row_number INT NOT NULL`, `raw JSONB NOT NULL`, `parsed_date DATE NULL`, `parsed_amount_cents BIGINT NULL`, `parsed_description VARCHAR(200) NULL`, `parsed_category_name VARCHAR(80) NULL`, `category_id UUID NULL FK→categories ON DELETE SET NULL`, `status VARCHAR(12) NOT NULL CHECK (status IN ('valid','error','duplicate','imported','skipped'))`, `error_message VARCHAR(300) NULL`, `duplicate_of_payment_id UUID NULL FK→payments ON DELETE SET NULL`, `payment_id UUID NULL FK→payments ON DELETE SET NULL`.
+Restricción única `(import_id, row_number)` e índice `(import_id)`.
 
 **ai_conversations**
 `id UUID PK`, `user_id UUID NOT NULL FK→users ON DELETE CASCADE`, `title VARCHAR(80) NOT NULL`, `created_at`, `updated_at`. Índice `(user_id, updated_at DESC)`.
@@ -172,7 +174,7 @@ erDiagram
 - UUID como PK en entidades de negocio (evita enumeración); `BIGSERIAL` solo en tablas hijas de mensajes/filas.
 - Sin *soft delete* en v1: los pagos se borran definitivamente. Las importaciones guardan el snapshot de filas.
 - La pertenencia de una categoría se valida en el servicio (categoría del sistema o del mismo usuario).
-- `payments.import_id` se crea como `UUID NULL` **sin FK** en la Etapa 3; la FK hacia `imports` se añadirá en la Etapa 5 junto con esa tabla (D-033).
+- `payments.import_id` referencia `imports.id` con `ON DELETE SET NULL` e índice `(import_id)` desde la migración `0004_imports`; borrar un pago o una importación conserva el snapshot de filas y los pagos restantes (D-042).
 - Las consultas de agregación siempre filtran por `user_id` y `currency_code` y usan `paid_on`.
 
 ## 6. Seguridad

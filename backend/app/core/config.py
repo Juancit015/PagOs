@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
     max_avatar_bytes: int = 2 * 1024 * 1024
 
+    # Importaciones CSV/XLSX
+    max_import_bytes: int = 2 * 1024 * 1024
+    max_import_rows: int = 5000
+    max_import_columns: int = 50
+    import_draft_ttl_hours: int = 24
+    max_import_uncompressed_bytes: int = 50 * 1024 * 1024
+
     # IA (se usará desde la Etapa 6)
     ai_request_timeout_seconds: int = 60
     pagos_encryption_key: str = ""

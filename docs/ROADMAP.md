@@ -104,7 +104,9 @@ Terminado cuando:
 
 ---
 
-## Etapa 5 — Importación CSV/XLSX
+## Etapa 5 — Importación CSV/XLSX ✅
+
+> Cerrada el 2026-12-31 (versión `0.5.0`). Migración `0004_imports` con `imports`/`import_rows` (`columns` y `raw` JSONB, FK `payments.import_id` con `ON DELETE SET NULL` e índice); parser `openpyxl` + `csv` estándar sin `pandas` (D-041), límites 2 MB/5 000 filas/50 columnas, CSV UTF-8 con/sin BOM y respaldo `cp1252`, XLSX solo primera hoja; detección por alias y mapeo manual, duplicados contra pagos existentes y dentro del archivo, confirmación transaccional e idempotente con `SELECT ... FOR UPDATE`, borradores a 24 h e historial (D-042). Página `/imports` con subida validada en cliente, mapeo con `SelectMenu`, vista previa paginada, opción «Importar duplicadas», resultado e invalidación de `['imports']`, `['payments']`, `['dashboard']`, `['stats']` y `['categories']`. Pruebas backend (150), frontend (98) y E2E `etapa-5.spec.ts` junto con `etapa-3.spec.ts` y `etapa-4.spec.ts`.
 
 **Objetivo:** convertir la importación en una función estrella, sin depender de la IA.
 

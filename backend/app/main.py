@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app import __version__
+from app import __version__, models_registry  # noqa: F401  (registra todos los modelos)
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers

@@ -13,6 +13,23 @@ Todos los cambios importantes de **PagOs** se documentan en este archivo. El for
 | 6 — PAGOs AI en modo lectura | `0.6.0` |
 | 7 — Acciones de IA con confirmación y release | `1.0.0` |
 
+## [0.5.0] - 2026-12-31 — Etapa 5: Importación CSV/XLSX
+
+### Añadido
+
+- **Backend — módulo `imports`:** carga de archivos `.csv` (UTF-8 con o sin BOM y respaldo `cp1252`) y `.xlsx` (solo primera hoja) con límites de 2 MB, 5 000 filas de datos y 50 columnas; parser con `openpyxl` y el módulo estándar `csv` (sin `pandas`, D-041), validación ZIP/tamaño descomprimido antes de abrir XLSX, detección automática de columnas por alias (fecha, monto, descripción y categoría) y errores de dominio `413 file_too_large`, `415 unsupported_file_type` y `422 invalid_import_file` (D-042).
+- **Migración `0004_imports`:** tablas `imports` (incluida `columns JSONB`) e `import_rows` (`raw JSONB` indexado por columna, interpretación, estado, mensajes y referencias), FK `payments.import_id -> imports.id ON DELETE SET NULL` e índice por `import_id`; `downgrade` reversible.
+- **Normalización y vista previa:** fechas aceptadas con ambigüedad `dd/mm/aaaa`, no futuras en la zona horaria del perfil; montos a céntimos con aritmética entera/`Decimal` (prefijos `S/`, `$`, `€`, separadores de miles y decimales, positivos y hasta 2 decimales); descripción recortada hasta 200 caracteres con error si excede; categorías por nombre normalizado y alias del primer segmento antes de `/` (por ejemplo `Jornal` → `Jornal / trabajo diario`), con aviso y «Sin categoría» si no coincide; duplicados por fecha + monto + descripción normalizada contra pagos existentes y filas previas del archivo.
+- **Confirmación y ciclo de vida:** `POST /imports/{id}/confirm` con bloqueo `SELECT ... FOR UPDATE`, revalidación de perfil y categorías vigentes, creación de pagos `source=import` con `import_id` en una única transacción e idempotencia (`409` al segundo intento); borradores con expiración de 24 h, descarte perezoso, `DELETE /imports/{id}` (idempotente en descartadas, `409` en confirmadas), historial paginado y aislamiento por `user_id`. Endpoints `POST/GET /imports`, `GET /imports/{id}`, `GET /imports/{id}/rows`, `PUT /imports/{id}/mapping`, `POST /imports/{id}/confirm` y `DELETE /imports/{id}`. El archivo original nunca se almacena: solo metadatos, hash SHA-256, encabezados, mapeo y filas crudas `raw`.
+- **Frontend — `/imports`:** ruta protegida y entrada «Importar» con icono en el menú lateral; subida accesible con validación previa de extensión y tamaño (2 MB); asistente con `MappingStep` (cuatro `SelectMenu`, opción «Sin columna» y validación de fecha/monto), `PreviewStep` (resumen de contadores, control accesible «Importar duplicadas», tabla responsive paginada con interpretación, estados y mensajes de error/aviso) y `ImportResult` con enlace a Ingresos; historial paginado con descarte de borradores; manejo de `409` recargando el detalle; invalidación de `['imports']`, `['payments']`, `['dashboard']`, `['stats']` y `['categories']` al confirmar; `apiPostForm` en el cliente HTTP.
+- **Pruebas:** backend ampliado a 150 pruebas (`test_import_parser.py`, `test_imports.py` y fixtures CSV/XLSX); frontend ampliado a 98 pruebas (`ImportsPage.test.tsx`); nuevo E2E `frontend/e2e/etapa-5.spec.ts` con registro, subida CSV, mapeo manual, vista previa, confirmación y comprobación en Ingresos y Dashboard.
+
+### Cambiado
+
+- Dependencia `openpyxl>=3.1.5` añadida al backend; sin `pandas`.
+- Versión `0.5.0` en backend, frontend, health y documentación.
+- Decisiones D-041 (parser `openpyxl` + `csv` estándar, sin `pandas`) y D-042 (contrato de importaciones) registradas en `docs/DECISIONS.md`; `docs/ARCHITECTURE.md`, `docs/SPEC.md`, `docs/ROADMAP.md` y `README.md` actualizados.
+
 ## [0.4.2] - 2026-12-30 — Requisitos de contraseña y checklist en tiempo real
 
 ### Añadido

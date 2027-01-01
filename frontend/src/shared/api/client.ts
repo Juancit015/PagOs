@@ -92,6 +92,10 @@ export function apiPutForm<T>(path: string, formData: FormData): Promise<T> {
   return request<T>(path, { method: 'PUT', formData })
 }
 
+export function apiPostForm<T>(path: string, formData: FormData): Promise<T> {
+  return request<T>(path, { method: 'POST', formData })
+}
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback
 }

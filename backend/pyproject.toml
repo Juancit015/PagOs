@@ -1,11 +1,12 @@
 [project]
 name = "pagos-backend"
-version = "0.4.2"
+version = "0.5.0"
 description = "API de PagOs: ingresos personales y agente financiero con IA"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168.5",
+    "openpyxl>=3.1.5",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.11",
     "pwdlib[argon2]>=0.4.2",
@@ -37,6 +38,10 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 exclude = ["alembic/"]
+
+[[tool.mypy.overrides]]
+module = ["openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

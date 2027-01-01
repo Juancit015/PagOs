@@ -66,8 +66,11 @@ class Payment(Base):
         default="manual",
         server_default="manual",
     )
-    # La FK a `imports` se añadirá en la Etapa 5, cuando exista esa tabla.
-    import_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    import_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("imports.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
@@ -86,3 +89,4 @@ Index(
     Payment.paid_on,
 )
 Index("ix_payments_user_category", Payment.user_id, Payment.category_id)
+Index("ix_payments_import_id", Payment.import_id)
