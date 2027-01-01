@@ -501,7 +501,10 @@ describe('Página de estadísticas', () => {
       within(paymentRow(list, 'Nuevo cobro')).getByRole('button', { name: 'Eliminar' }),
     )
     fireEvent.click(
-      within(paymentRow(list, 'Nuevo cobro')).getByRole('button', { name: 'Sí, eliminar' }),
+      within(screen.getByRole('dialog', { name: '¿Eliminar este ingreso?' })).getByRole(
+        'button',
+        { name: 'Sí, eliminar' },
+      ),
     )
     expect(await screen.findByText('Ingreso eliminado.')).toBeInTheDocument()
     await waitFor(() => expect(statsRequests()).toHaveLength(baseline + 3))

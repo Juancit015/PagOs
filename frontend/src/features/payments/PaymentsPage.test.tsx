@@ -239,7 +239,7 @@ describe('Página de ingresos', () => {
     expect(await screen.findByText('Curso corregido')).toBeInTheDocument()
   })
 
-  it('pide confirmación en línea antes de eliminar y cancelar no llama a la API', async () => {
+  it('abre un modal centrado para eliminar, cierra con Escape o Cancelar y confirma la eliminación', async () => {
     let current: Payment[] = [PAYMENT_ONE]
     routesMock(
       paymentsRoutes({
@@ -254,21 +254,47 @@ describe('Página de ingresos', () => {
     renderApp('/payments')
 
     expect(await screen.findByText('Jornal de obra')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+    const deleteButton = screen.getByRole('button', { name: 'Eliminar' })
+    deleteButton.focus()
+    fireEvent.click(deleteButton)
 
-    expect(
-      screen.getByText('¿Eliminar este ingreso? Esta acción no se puede deshacer.'),
-    ).toBeInTheDocument()
-    expect(findRequest('/api/v1/payments/c0000000-0000-4000-8000-000000000001', 'DELETE')).toBeUndefined()
+    let dialog = screen.getByRole('dialog', { name: '¿Eliminar este ingreso?' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveClass('p-6')
+    expect(dialog).toHaveTextContent('20/12/2026')
+    expect(dialog).toHaveTextContent('Jornal / trabajo diario')
+    expect(dialog).toHaveTextContent(/USD\s*125\.00/)
+    expect(within(dialog).getByText('Esta acción no se puede deshacer.')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByText(/¿Eliminar este ingreso\?/)).not.toBeInTheDocument()
+    const cancelButton = within(dialog).getByRole('button', { name: 'Cancelar' })
+    const confirmButton = within(dialog).getByRole('button', { name: 'Sí, eliminar' })
+    expect(cancelButton).toHaveFocus()
+    expect(cancelButton).toHaveClass('sm:w-32')
+    expect(confirmButton).toHaveClass('sm:w-32')
+    expect(cancelButton.parentElement).toHaveClass('gap-3', 'sm:justify-center')
+    expect(dialog.querySelector('svg')).toBeInTheDocument()
     expect(
       findRequest('/api/v1/payments/c0000000-0000-4000-8000-000000000001', 'DELETE'),
     ).toBeUndefined()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: '¿Eliminar este ingreso?' })).not.toBeInTheDocument()
+    expect(deleteButton).toHaveFocus()
+    expect(
+      findRequest('/api/v1/payments/c0000000-0000-4000-8000-000000000001', 'DELETE'),
+    ).toBeUndefined()
+
+    fireEvent.click(deleteButton)
+    dialog = screen.getByRole('dialog', { name: '¿Eliminar este ingreso?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog', { name: '¿Eliminar este ingreso?' })).not.toBeInTheDocument()
+    expect(
+      findRequest('/api/v1/payments/c0000000-0000-4000-8000-000000000001', 'DELETE'),
+    ).toBeUndefined()
+
+    fireEvent.click(deleteButton)
+    dialog = screen.getByRole('dialog', { name: '¿Eliminar este ingreso?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sí, eliminar' }))
 
     await waitFor(() =>
       expect(
@@ -277,6 +303,7 @@ describe('Página de ingresos', () => {
     )
     expect(await screen.findByText('Ingreso eliminado.')).toBeInTheDocument()
     expect(await screen.findByText('Aún no tienes ingresos.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('pagina con offset=20 y retrocede si se elimina el último ingreso de la página', async () => {

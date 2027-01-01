@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import { WarningIcon } from '../../app/icons'
 import { apiErrorMessage } from '../../shared/api/client'
 import { formatLocalDate, formatMoney } from '../../shared/format'
 import type { Payment, PaymentSort } from '../../shared/types'
 import { Alert } from '../../shared/ui/Alert'
+import Modal from '../../shared/ui/Modal'
 import SelectMenu, { type SelectOption } from '../../shared/ui/SelectMenu'
 import {
+  dangerSolidButtonClass,
   errorClass,
   inputClass,
   labelClass,
@@ -70,6 +73,7 @@ export default function PaymentsPage() {
   const [formOpen, setFormOpen] = useState(() => searchParams.get('nuevo') === '1')
   const [editing, setEditing] = useState<Payment | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [draft, setDraft] = useState<FilterDraft>(EMPTY_DRAFT)
@@ -168,6 +172,9 @@ export default function PaymentsPage() {
 
   const data = paymentsQuery.data
   const items = data?.items ?? []
+  const deletingPayment = deletingId
+    ? (items.find((payment) => payment.id === deletingId) ?? null)
+    : null
   const total = data?.total ?? 0
   const page = Math.floor(offset / PAGE_SIZE) + 1
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -265,6 +272,10 @@ export default function PaymentsPage() {
   const startDeleteConfirmation = (payment: Payment) => {
     deleteMutation.reset()
     setDeletingId(payment.id)
+  }
+
+  const closeDeleteModal = () => {
+    if (!deleteMutation.isPending) setDeletingId(null)
   }
 
   const confirmDelete = (payment: Payment) => {
@@ -561,7 +572,7 @@ export default function PaymentsPage() {
 
         {data && items.length > 0 && (
           <>
-            <div className="hidden border-b border-slate-200 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid md:grid-cols-[7.5rem_1fr_9rem_9.5rem] md:items-center md:gap-3">
+            <div className="hidden border-b border-slate-200 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid md:grid-cols-[7.5rem_1fr_9rem_11rem] md:items-center md:gap-3">
               <span>Fecha</span>
               <span>Descripción y categoría</span>
               <span className="text-right">Monto</span>
@@ -572,7 +583,7 @@ export default function PaymentsPage() {
               {items.map((payment) => (
                 <li
                   key={payment.id}
-                  className="grid grid-cols-1 gap-2 py-4 md:grid-cols-[7.5rem_1fr_9rem_9.5rem] md:items-center md:gap-3"
+                  className="grid grid-cols-1 gap-2 py-4 md:grid-cols-[7.5rem_1fr_9rem_11rem] md:items-center md:gap-3"
                 >
                   <p className="text-sm text-slate-700">
                     <span className="mr-1 text-xs font-semibold uppercase text-slate-500 md:hidden">
@@ -594,55 +605,27 @@ export default function PaymentsPage() {
                     {formatMoney(payment.amount_cents, payment.currency_code)}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                    {deletingId === payment.id ? (
-                      <div className="w-full rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 md:w-auto">
-                        <p className="font-medium">
-                          ¿Eliminar este ingreso? Esta acción no se puede deshacer.
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            className="inline-flex items-center justify-center rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
-                            disabled={deleteMutation.isPending}
-                            onClick={() => confirmDelete(payment)}
-                          >
-                            {deleteMutation.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-                          </button>
-                          <button
-                            type="button"
-                            className={secondaryButtonClass}
-                            disabled={deleteMutation.isPending}
-                            onClick={() => setDeletingId(null)}
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className={secondaryButtonClass}
-                          onClick={() => openEdit(payment)}
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                          onClick={() => startDeleteConfirmation(payment)}
-                        >
-                          Eliminar
-                        </button>
-                      </>
-                    )}
+                  <div className="flex flex-nowrap items-center gap-2 md:justify-end">
+                    <button
+                      type="button"
+                      className={`${secondaryButtonClass} whitespace-nowrap`}
+                      onClick={() => openEdit(payment)}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => startDeleteConfirmation(payment)}
+                    >
+                      Eliminar
+                    </button>
                   </div>
                 </li>
               ))}
             </ul>
 
-            {deleteMutation.isError && (
+            {deleteMutation.isError && !deletingPayment && (
               <div className="mt-4">
                 <Alert tone="error">
                   {apiErrorMessage(
@@ -682,6 +665,71 @@ export default function PaymentsPage() {
           </>
         )}
       </section>
+
+      {deletingPayment && (
+        <Modal
+          title="¿Eliminar este ingreso?"
+          icon={
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-700">
+              <WarningIcon className="h-6 w-6" />
+            </div>
+          }
+          centered
+          onClose={closeDeleteModal}
+          closeDisabled={deleteMutation.isPending}
+          initialFocusRef={cancelDeleteRef}
+          footer={
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <button
+                ref={cancelDeleteRef}
+                type="button"
+                className={`${secondaryButtonClass} w-full sm:w-32`}
+                disabled={deleteMutation.isPending}
+                onClick={closeDeleteModal}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className={`${dangerSolidButtonClass} w-full sm:w-32`}
+                disabled={deleteMutation.isPending}
+                onClick={() => confirmDelete(deletingPayment)}
+              >
+                {deleteMutation.isPending ? 'Eliminando…' : 'Sí, eliminar'}
+              </button>
+            </div>
+          }
+        >
+          <p className="text-sm text-slate-600">
+            Vas a eliminar el ingreso del{' '}
+            <span className="font-medium text-slate-900">
+              {formatLocalDate(deletingPayment.paid_on)}
+            </span>
+            , de la categoría{' '}
+            <span className="font-medium text-slate-900">
+              {deletingPayment.category ? deletingPayment.category.name : 'Sin categoría'}
+            </span>
+            , por{' '}
+            <span className="font-medium text-slate-900">
+              {formatMoney(deletingPayment.amount_cents, deletingPayment.currency_code)}
+            </span>
+            .
+          </p>
+          <p className="mt-2 text-sm font-medium text-red-700">
+            Esta acción no se puede deshacer.
+          </p>
+          {deleteMutation.isError && (
+            <div className="mt-4">
+              <Alert tone="error">
+                {apiErrorMessage(
+                  deleteMutation.error,
+                  'No se pudo eliminar el ingreso. Inténtalo de nuevo.',
+                )}
+              </Alert>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   )
 }
